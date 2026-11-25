@@ -69,7 +69,7 @@ Visible only during play.
 | Element | Behavior |
 |---|---|
 | Timer | Counts down from the run time to 0:00 |
-| Cheese counter | Delivered out of total (A-11) |
+| Cheese counter | Delivered out of total |
 | Eye | Appears only while the kitchen lights are on. Closed when hidden. Opens and fills with continuous exposure; empties at once when hidden |
 
 Positions are only a sketch. Control prompts are not part of the HUD.
@@ -82,7 +82,7 @@ Positions are only a sketch. Control prompts are not part of the HUD.
 | Game over | After the lose sequence | Retry, Main Menu |
 | Win | After the last delivery | Play Again, Main Menu |
 
-Retry and Play Again start a fresh run without the intro (Play Again: A-11). Play from the main menu always shows the intro. Quit has no use in a browser and should be hidden in a web build.
+Retry and Play Again start a fresh run without the intro. Play from the main menu always shows the intro. Quit has no use in a browser and should be hidden in a web build.
 
 ## Lose sequence
 

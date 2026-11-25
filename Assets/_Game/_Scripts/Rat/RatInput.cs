@@ -12,7 +12,10 @@ namespace RatGame
         [Tooltip("How long a Space press stays valid, so a jump pressed slightly early still happens")]
         public float jumpBufferTime = 0.12f;
 
-        public Vector2 Move { get; private set; }
+        public Vector2 Move => Locked ? Vector2.zero : _move;
+
+        /// <summary>True once the run has ended. The rat then ignores the player but keeps holding what it held.</summary>
+        public bool Locked { get; private set; }
 
         /// <summary>
         /// Read straight from the action every time. Send Messages only reports a Button when it is pressed,
@@ -22,6 +25,8 @@ namespace RatGame
         {
             get
             {
+                if (Locked) return _gripWhenLocked;
+
                 // Looked up lazily: PlayerInput may swap in its own copy of the actions when it is enabled.
                 if (_grip == null && _playerInput != null && _playerInput.actions != null)
                     _grip = _playerInput.actions.FindAction("Grip");
@@ -29,6 +34,8 @@ namespace RatGame
             }
         }
 
+        Vector2 _move;
+        bool _gripWhenLocked;
         float _jumpPressedAt = -10f;
         PlayerInput _playerInput;
         InputAction _grip;
@@ -39,7 +46,14 @@ namespace RatGame
             if (_playerInput == null) Debug.LogError("RatInput: needs a PlayerInput", this);
         }
 
-        public void OnMove(InputValue value) => Move = value.Get<Vector2>();
+        /// <summary>Take control away for good (win or lose). A restart reloads the scene.</summary>
+        public void Lock()
+        {
+            _gripWhenLocked = GripHeld;
+            Locked = true;
+        }
+
+        public void OnMove(InputValue value) => _move = value.Get<Vector2>();
 
         public void OnJump(InputValue value)
         {
@@ -49,11 +63,11 @@ namespace RatGame
         /// <summary>True once per Space press (within the buffer time).</summary>
         public bool ConsumeJump()
         {
-            if (Time.time - _jumpPressedAt > jumpBufferTime) return false;
+            if (Locked || Time.time - _jumpPressedAt > jumpBufferTime) return false;
             _jumpPressedAt = -10f;
             return true;
         }
 
-        public bool JumpPressedRecently => Time.time - _jumpPressedAt <= jumpBufferTime;
+        public bool JumpPressedRecently => !Locked && Time.time - _jumpPressedAt <= jumpBufferTime;
     }
 }

@@ -13,7 +13,7 @@ Tasks are grouped by system, not by person, because team roles were not specifie
 
 ## Before anything else
 
-- [ ] **P0** Review the assumptions ([section 18](GAME_DESIGN.md#18-assumption-register)), especially A-3
+- [ ] **P0** Review the assumptions ([section 18](GAME_DESIGN.md#18-assumption-register)), especially A-3. Done for A-2, A-3, A-4, A-7, A-9, A-11, A-12; still open: A-1, A-5, A-6, A-8, A-10, A-13
 - [ ] **P0** Share the working scale with the modellers: rat 1 unit, countertop about 6 rats
 - [x] **P0** Import Third Person Starter Assets v2.0.2 (user), check it compiles with Cinemachine 3.1.8 and URP
 - [x] **P0** Choose one input asset and set up Move, Jump and Grip
@@ -62,36 +62,36 @@ Done when: chair to table, drawers to counter, and shelf to shelf can all be don
 - [x] **P0** Cheese as a silent light object
 - [x] **P0** Terrier: auto-deliver and count
 - [x] **P0** Countdown timer
-- [ ] **P1** Terrier counts as hidden
+- [x] **P1** Terrier counts as hidden
 - [x] **P1** Return lost cheese to its start (A-8)
 
 ## Noise, homeowner, hiding
 
-- [ ] **P0** Loud impact detection with a threshold; cheese excluded
-- [ ] **P0** Homeowner visit: warning, lights on, leaving; new noise ignored
-- [ ] **P0** Angled directional ceiling light with readable shadows; the ceiling must not block it
-- [ ] **P0** Ray check and continuous exposure
-- [ ] **P0** Faint shadows all game that match the strong ones
-- [ ] **P1** Homeowner shadow on the back wall, always in view
-- [ ] **P1** Tune impact threshold and warning time in playtests
+- [x] **P0** Loud impact detection with a threshold; cheese excluded
+- [x] **P0** Homeowner visit: warning, lights on, leaving; new noise ignored
+- [x] **P0** Angled directional ceiling light with readable shadows; the ceiling must not block it
+- [x] **P0** Ray check and continuous exposure
+- [x] **P0** Faint shadows all game that match the strong ones
+- [x] **P1** Homeowner shadow on the back wall, always in view
+- [ ] **P1** Tune impact threshold and warning time in playtests (F1 shows the stealth readout; values are on `Stealth` in the scene)
 
 Done when: a tester can say why they were caught or safe.
 
 ## Game flow and UI
 
-- [ ] **P0** Win and lose conditions, full restart
-- [ ] **P0** HUD: timer, and the eye while the lights are on
-- [ ] **P1** HUD: cheese counter (A-11)
-- [ ] **P1** Main menu, game over menu, win screen
-- [ ] **P1** Lose sequence with the closing circle
+- [x] **P0** Win and lose conditions, full restart
+- [x] **P0** HUD: timer, and the eye while the lights are on
+- [x] **P1** HUD: cheese counter (A-11)
+- [ ] **P1** Main menu, game over menu, win screen. Game over (Retry) and win (Play Again) exist; the main menu and its button on both screens are missing
+- [x] **P1** Lose sequence with the closing circle
 - [ ] **P1** Intro sequence, control handed over at the end
 
 ## Level
 
 - [x] **P0** Greybox of all zones with working connections
 - [x] **P0** 5 cheese locations, each with a carry-safe way home
-- [ ] **P0** A reachable shadow near every likely noise spot
-- [ ] **P1** Loose props placed where they create real risk
+- [x] **P0** A reachable shadow near every likely noise spot
+- [x] **P1** Loose props placed where they create real risk
 
 Done when: all 5 cheese can be returned inside the run time by someone who knows the level.
 

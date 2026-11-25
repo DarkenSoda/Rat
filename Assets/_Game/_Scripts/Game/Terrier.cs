@@ -4,7 +4,7 @@ namespace RatGame
 {
     /// <summary>
     /// The rat's home. Walking in while carrying cheese delivers it automatically.
-    /// Being inside always counts as hidden (used by the hiding system later).
+    /// Being inside always counts as hidden (see <see cref="RatExposure"/>).
     /// </summary>
     [RequireComponent(typeof(BoxCollider))]
     public class Terrier : MonoBehaviour

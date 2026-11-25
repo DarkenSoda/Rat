@@ -15,7 +15,7 @@ namespace RatGame
         /// <summary>Distance from the object's pivot down to its lowest point while carried upright.</summary>
         public float BottomOffset { get; private set; }
 
-        /// <summary>Cheese never makes noise. Other props decide by impact speed (noise system, Day 2).</summary>
+        /// <summary>Cheese never makes noise. Other props decide by impact speed (see <see cref="NoiseMaker"/>).</summary>
         public virtual bool IsSilent => false;
 
         Collider[] _colliders;

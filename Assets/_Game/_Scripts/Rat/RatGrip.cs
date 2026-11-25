@@ -90,6 +90,8 @@ namespace RatGame
 
         bool TryPickUp()
         {
+            if (!_rat.Grounded) return false; // in the air grip only catches edges and surfaces
+
             Vector3 center = transform.position + transform.forward * reachDistance + Vector3.up * reachHeight;
             int count = Physics.OverlapSphereNonAlloc(center, reachRadius, _hits, ~0, QueryTriggerInteraction.Ignore);
 

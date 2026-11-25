@@ -4,7 +4,7 @@ namespace RatGame
 {
     /// <summary>
     /// A heavy object. Bumping it does nothing. Hold grip to grab it, then push or pull along the axis the rat faces.
-    /// Landing hard after a fall will be noise (noise system, Day 2).
+    /// Landing hard after a fall is noise (see <see cref="NoiseMaker"/>).
     /// </summary>
     [RequireComponent(typeof(Rigidbody))]
     public class HeavyObject : MonoBehaviour
