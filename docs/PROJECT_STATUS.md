@@ -2,7 +2,7 @@
 
 Last updated: **2026-11-25**. Update this file at the end of each jam day.
 
-**Stage:** documentation complete and partly reviewed. No gameplay has been started.
+**Stage:** Day 2 gameplay is in. The greybox run can be won and lost. Art, audio, animation, intro and main menu are next.
 
 ## Completed
 
@@ -12,12 +12,28 @@ Last updated: **2026-11-25**. Update this file at the end of each jam day.
 - Assumptions 14 to 23 reviewed with the user on 2026-11-25 and turned into confirmed rules
 - Scale and ceiling light type decided on 2026-11-25. Sizes may still be adjusted by the designers
 
+**Day 1** (2026-11-25): greybox kitchen, rat movement, camera, carry, push/pull, climbing, cheese, terrier, timer. Scene `RatMechanics`.
+
+**Day 2** (2026-11-25)
+
+- Noise, homeowner visit, ceiling light with faint and strong shadows, hidden check, exposure, hiding pose (placeholder squash), homeowner silhouette (placeholder shape)
+- Win, caught, morning, lose circle, full restart; HUD with timer, cheese counter and eye; game over and win screens
+- Loose props are light objects now, and 5 more stand on edges the rat crosses. Light objects can only be picked up from the ground, as designed
+- Checked in Play mode with scripted scenarios: silent cheese, silent put-down, loud falls, noise ignored during a visit, exposure reset, terrier safety, caught, morning, win during a visit, Retry and Play Again
+- Checked with the game's own ray test: from every spot the rat can stand on, a shadow is at most 3.6 s away by walking and dropping; next to props and cheese at most 1.9 s. Loose props and stepping blocks were not counted as shade
+
+Not done on Day 2: playtests by people, a Windows build, any audio (the events are there: `NoiseSystem.LoudImpact`, `Homeowner.PhaseChanged`, `GameRun.StateChanged`).
+
+### Working on the scene
+
+- `Rat / Add Stealth and UI` adds or refreshes Day 2 in the open scene and keeps hand edits outside the `Stealth`, `UI` and `EventSystem` roots. Anything edited inside those three is rebuilt.
+- `Rat / Rebuild RatMechanics Greybox` regenerates the whole kitchen and **discards hand edits**, including the climb zones tuned by hand on the chair and table. Do not run it unless that is wanted.
+
 ## Pending
 
-- Confirm or change the remaining assumptions, A-1 to A-13: [section 18](GAME_DESIGN.md#18-assumption-register)
+- Confirm or change the remaining assumptions, A-1, A-5, A-6, A-8, A-10, A-13: [section 18](GAME_DESIGN.md#18-assumption-register)
 - Answer the open questions: [section 19](GAME_DESIGN.md#19-open-questions)
-- Import Third Person Starter Assets v2.0.2 (user)
-- Everything in [TODO.md](TODO.md)
+- Unchecked items in [TODO.md](TODO.md)
 
 Not provided so far: team size and roles, jam start and deadline.
 

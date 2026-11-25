@@ -1,6 +1,6 @@
 # Gameplay Systems
 
-What each system is responsible for and how they connect. Rules and numbers are in [GAME_DESIGN.md](GAME_DESIGN.md); this file does not repeat them. Nothing here is implemented yet, and names are descriptive, not class names.
+What each system is responsible for and how they connect. Rules and numbers are in [GAME_DESIGN.md](GAME_DESIGN.md); this file does not repeat them. Names are descriptive, not class names. Built so far (2026-11-25): everything except Intro, Audio, the main menu and the final animations.
 
 ## Systems at a glance
 

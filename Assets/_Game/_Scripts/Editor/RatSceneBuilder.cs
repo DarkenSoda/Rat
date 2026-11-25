@@ -14,7 +14,8 @@ namespace RatGame.EditorTools
     /// <summary>
     /// Builds the Day 1 greybox of RatMechanics: ProBuilder kitchen, marked climb zones, cheese, terrier,
     /// the Rat prefab variant (Third Person Starter Assets rig), camera and run state.
-    /// Re-running replaces everything it created. Menu: Rat / Rebuild RatMechanics Greybox.
+    /// Re-running replaces everything it created, then adds Day 2 again through <see cref="RatStealthBuilder"/>.
+    /// Menu: Rat / Rebuild RatMechanics Greybox.
     ///
     /// Scale: rat = 1 unit tall. Jump height 1.5, one speed of 4 u/s, jump reach about 2.5 u.
     /// Level rules used below: gaps between platforms are at most 1.5 u, steps up are at most 2.2 u when
@@ -22,9 +23,9 @@ namespace RatGame.EditorTools
     /// </summary>
     public static class RatSceneBuilder
     {
-        const string ScenePath = "Assets/_Game/Scenes/RatMechanics.unity";
+        internal const string ScenePath = "Assets/_Game/Scenes/RatMechanics.unity";
         const string BasePrefabPath = "Assets/Starter Assets/Runtime/ThirdPersonController/Prefabs/PlayerArmature.prefab";
-        const string RatPrefabPath = "Assets/_Game/Prefabs/Rat.prefab";
+        internal const string RatPrefabPath = "Assets/_Game/Prefabs/Rat.prefab";
         const string MaterialFolder = "Assets/_Game/Art/Materials";
 
         const float RatScale = 1f / 1.8f; // PlayerArmature is 1.8 tall, the rat is 1 unit
@@ -76,6 +77,7 @@ namespace RatGame.EditorTools
             run.AddComponent<DebugHud>();
 
             SetUpLight();
+            RatStealthBuilder.Apply();
             AddSceneToBuildSettings();
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -187,13 +189,23 @@ namespace RatGame.EditorTools
 
         // ---- props -----------------------------------------------------------------------------------------
 
-        static void BuildLooseProps()
+        /// <summary>Adds the loose props that are not in the scene yet. Each one sits where careless movement knocks it off.</summary>
+        internal static void BuildLooseProps()
         {
+            if (_greybox == null) _greybox = GameObject.Find("Kitchen_Greybox").transform;
+
             Prop("Prop_Jar", new Vector3(20.5f, 6.6f, 7f), new Vector3(0.9f, 1.2f, 0.9f), 0.4f, "Prop", cylinder: true);
             Prop("Prop_Jar_2", new Vector3(16.5f, 6.6f, 8.5f), new Vector3(0.9f, 1.2f, 0.9f), 0.4f, "Prop", cylinder: true);
             Prop("Prop_Plate", new Vector3(-5.5f, 5.1f, 6.5f), new Vector3(1.8f, 0.15f, 1.8f), 0.3f, "Prop", cylinder: true);
             Prop("Prop_Fork", new Vector3(12.5f, 6.08f, 7f), new Vector3(0.15f, 0.08f, 1.2f), 0.1f, "Prop");
             Prop("Prop_Spoon", new Vector3(-9f, 5.08f, 3.5f), new Vector3(0.15f, 0.08f, 1.0f), 0.1f, "Prop");
+
+            // Day 2: on edges the rat crosses or drops from.
+            Prop("Prop_Cup_Table", new Vector3(-11.9f, 5.45f, 5f), new Vector3(0.8f, 0.9f, 0.8f), 0.3f, "Prop", cylinder: true);
+            Prop("Prop_Jar_3", new Vector3(7.5f, 6.6f, 5.7f), new Vector3(0.9f, 1.2f, 0.9f), 0.4f, "Prop", cylinder: true);
+            Prop("Prop_Cup_Shelf1", new Vector3(9.3f, 8.6f, 7.8f), new Vector3(0.7f, 0.8f, 0.7f), 0.3f, "Prop", cylinder: true);
+            Prop("Prop_Pot_Shelf2", new Vector3(16.6f, 10.9f, 7.7f), new Vector3(1f, 1f, 1f), 0.5f, "Prop", cylinder: true);
+            Prop("Prop_Can_Pantry", new Vector3(37.2f, 5f, 5.7f), new Vector3(0.8f, 1f, 0.8f), 0.4f, "Prop", cylinder: true);
         }
 
         static void BuildLightObjects(Transform parent)
@@ -232,6 +244,8 @@ namespace RatGame.EditorTools
 
         static void Prop(string name, Vector3 pos, Vector3 size, float mass, string mat, bool cylinder = false)
         {
+            if (_greybox.Find(name) != null) return;
+
             ProBuilderMesh mesh;
             if (cylinder)
             {

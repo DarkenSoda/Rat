@@ -79,7 +79,7 @@ Full context rules, the input-by-state table and UI are in [CONTROLS_AND_UI.md](
 | Fall | Letting go, walking off an edge, or jumping down. Always safe and silent |
 | Hide | No button. Happens by standing in shadow. See [section 10](#10-stealth-and-hiding-mechanics) |
 
-The rat's own footsteps, jumps and landings make no noise that can wake the homeowner **[A-7]**.
+The rat's own footsteps, jumps and landings make no noise that can wake the homeowner.
 
 ### Animation list
 
@@ -169,23 +169,23 @@ Platforming is jumping between chairs, table, counters and shelves, combined wit
 
 ## 10. Stealth and hiding mechanics
 
-Hiding matters only while the kitchen lights are on. Light from the refrigerator and the door never exposes the rat **[A-2]**.
+Hiding matters only while the kitchen lights are on. Light from the refrigerator and the door never exposes the rat.
 
 **Shadows.** The hiding shadows are **faintly visible in the dark for the whole game** and become strong when the kitchen lights turn on. The player can plan hiding places before and during the warning. The faint and the strong shadows must be the same shadows, in the same places.
 
-**Hidden check.** One main shadow-casting ceiling light, made with an **angled directional light**, so all hiding shadows fall the same way. Rays go from the rat's body toward that light. If objects block them, the rat is hidden. Moved objects create real hiding places, but whatever the rat is carrying does not shield it. Starting rule: 3 body points (head, chest, feet), hidden when at least 2 are blocked **[A-3]**.
+**Hidden check.** One main shadow-casting ceiling light, made with an **angled directional light**, so all hiding shadows fall the same way. Rays go from the rat's body toward that light. If objects block them, the rat is hidden. Moved objects create real hiding places, but whatever the rat is carrying does not shield it. Starting rule: 3 body points (head, chest, feet), hidden when at least 2 are blocked.
 
 **Exposure.** Counted as **continuous** time in the light. At 2 seconds the rat is noticed and the player loses. Reaching shadow resets the count to zero.
 
 **Terrier.** Being inside always counts as hidden.
 
-**While busy.** The rat can be hidden while carrying or climbing; the same check applies **[A-2]**.
+**While busy.** The rat can be hidden while carrying or climbing; the same check applies.
 
 **Feedback**
 
 - The faint shadows show where to hide before the lights turn on.
 - HUD eye: appears only while the lights are on. Fills during exposure, closes when hidden.
-- The rat takes a hiding pose automatically when it stands still in shadow during a visit; moving breaks the pose **[A-4]**.
+- The rat takes a hiding pose automatically when it stands still in shadow during a visit; moving breaks the pose.
 
 > **Balance note (rule unchanged).** With about 3 s of light and a continuous 2 s limit, the rat is caught only if unbroken exposure starts within the first second of light. One touch of shadow after that makes the rest of the visit safe. If playtests feel too easy, change the light duration or the exposure limit first.
 
@@ -207,7 +207,7 @@ The homeowner is never seen. They exist as footsteps, a shadow and the light swi
 | 1. Asleep | - | Listening for noise |
 | 2. Warning | about 4 s | Footsteps approach. The homeowner's shadow appears on the back wall **behind wherever the rat is**, so it is always in view |
 | 3. Lights on | about 3 s | Kitchen lights on, faint shadows become strong, the eye appears, exposure counts |
-| 4. Leaving | about 2 s **[A-9]** | Lights off, homeowner walks away. Back to phase 1 |
+| 4. Leaving | about 2 s | Lights off, homeowner walks away. Back to phase 1 |
 
 New noise during phases 2 to 4 is ignored.
 
@@ -223,7 +223,7 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 
 ## 13. Win and lose conditions
 
-**Win:** all 5 cheese pieces returned before the timer reaches zero. The run ends at the fifth delivery, even during a visit **[A-12]**. Win screen: Play Again, Main Menu. Play Again skips the intro **[A-11]**.
+**Win:** all 5 cheese pieces returned before the timer reaches zero. The run ends at the fifth delivery, even during a visit. Win screen: Play Again, Main Menu. Play Again skips the intro.
 
 **Lose, either of:**
 
@@ -233,7 +233,7 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 **Lose sequence, same for both**
 
 1. A circle closes in on the rat while everything outside it goes dark.
-2. It holds on the rat for a few seconds (about 2 s to start **[A-9]**).
+2. It holds on the rat for a few seconds (about 2 s to start).
 3. The whole screen goes black.
 4. The game over menu appears: Retry, Main Menu.
 
@@ -256,7 +256,7 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 | Homeowner footsteps, approaching and leaving | Warning and leaving phases. Main gameplay cue |
 | Light switch on / off | Lights phase |
 | Cheese pick-up and delivery | Progress feedback |
-| Rat actions: footsteps, jump, land, grab, drag heavy object | Character feel only. Never wakes the homeowner **[A-7]** |
+| Rat actions: footsteps, jump, land, grab, drag heavy object | Character feel only. Never wakes the homeowner |
 | Menu buttons, lose sequence, win | Screens |
 | Night kitchen ambience | Atmosphere |
 | Background music | Atmosphere |
@@ -297,10 +297,10 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Warning before lights | about 4 s | Confirmed starting value |
 | Lights on | about 3 s | Confirmed |
 | Exposure limit | 2 s continuous | Confirmed |
-| Leaving phase | about 2 s | [A-9] |
-| Circle hold on rat | a few seconds (about 2 s) | Length is [A-9] |
-| Body points / blocked needed | 3 / 2 | [A-3] |
-| Hard impact speed | to be found in playtest | Rule confirmed, value not |
+| Leaving phase | about 2 s | Confirmed |
+| Circle hold on rat | about 2 s | Confirmed |
+| Body points / blocked needed | 3 (at 0.1, 0.5 and 0.9 units) / 2 | Confirmed. Heights set on Day 2 |
+| Hard impact speed | 4.5 units/s (a free fall of about 1 unit) | Set on Day 2, not play-tested by people yet |
 | Move speed | 4 units/s | Set on Day 1, play-tested 2026-11-25 |
 | Jump height | 1.5 units | Set on Day 1, play-tested 2026-11-25 |
 | Jump distance | about 2.5 units (level gaps are at most 1.5) | Set on Day 1, play-tested 2026-11-25 |
@@ -308,27 +308,28 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Camera zoom range and damping | to be found in prototype | Behavior confirmed, values not |
 | Rat height | 1 unit | Confirmed starting value, may change with the models |
 | Countertop height | about 6 rats | Confirmed starting value, may change with the models |
-| Ceiling light angle | to be found in prototype | Directional and angled is confirmed, angle is not |
-| Faint shadow strength | to be found in prototype | Behavior confirmed, value not |
+| Ceiling light angle | 50 degrees down, from the front right (shadows fall back and left) | Set on Day 2, not play-tested by people yet |
+| Faint shadow strength | night light 0.28, kitchen light 1.5 | Set on Day 2, not play-tested by people yet |
 
 ## 18. Assumption register
 
 Approving the documentation plan did not turn these into confirmed decisions. Strike or confirm them here.
+A-2, A-3, A-4, A-7, A-9, A-11 and A-12 were confirmed as written on 2026-11-25. The others are still open.
 
 | ID | Assumption |
 |---|---|
 | A-1 | The timer starts when control is handed over and keeps running during homeowner visits |
-| A-2 | Exposure counts only while the kitchen lights are on. Fridge, door and ambient light never expose the rat. The rat can hide while carrying or climbing |
-| A-3 | 3 body points (head, chest, feet). Hidden when at least 2 are blocked |
-| A-4 | The hiding pose plays when standing still in shadow during a visit. Moving breaks it |
+| A-2 | **Confirmed.** Exposure counts only while the kitchen lights are on. Fridge, door and ambient light never expose the rat. The rat can hide while carrying or climbing |
+| A-3 | **Confirmed.** 3 body points (head, chest, feet). Hidden when at least 2 are blocked |
+| A-4 | **Confirmed.** The hiding pose plays when standing still in shadow during a visit. Moving breaks it |
 | A-5 | Gripping a heavy object: slower, no jump, only along the facing axis (toward = push, away = pull) |
 | A-6 | Releasing LMB puts a light object down in front of the rat. No throwing |
-| A-7 | The rat's footsteps, jumps and landings never count as noise |
+| A-7 | **Confirmed.** The rat's footsteps, jumps and landings never count as noise |
 | A-8 | Cheese that leaves the playable area returns to its start position |
-| A-9 | The leaving phase is about 2 s. The circle holds on the rat about 2 s |
+| A-9 | **Confirmed.** The leaving phase is about 2 s. The circle holds on the rat about 2 s |
 | A-10 | With several targets in reach, LMB takes the one the rat faces. Edges and surfaces only with empty hands |
-| A-11 | The HUD shows a cheese counter (0/5) beside the timer and eye. Play Again skips the intro |
-| A-12 | The fifth delivery wins at once, even during a visit. 0:00 loses at once |
+| A-11 | **Confirmed.** The HUD shows a cheese counter (0/5) beside the timer and eye. Play Again skips the intro |
+| A-12 | **Confirmed.** The fifth delivery wins at once, even during a visit. 0:00 loses at once |
 | A-13 | One cheese each on table, countertop, wall shelves, refrigerator and blocked area |
 
 Numbers 14 to 23 were reviewed on 2026-11-25 and are now confirmed in the sections above. Number 14 (scale) is a working scale that designers may adjust. Two others changed in the review: shadows are faintly visible all game instead of an eye preview, and Space jumps off a climb backwards instead of doing nothing.
