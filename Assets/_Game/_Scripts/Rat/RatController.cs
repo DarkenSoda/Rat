@@ -1,0 +1,264 @@
+using UnityEngine;
+
+namespace RatGame
+{
+    /// <summary>
+    /// 2.5D movement for the rat, built on the Third Person Starter Assets rig
+    /// (CharacterController + Starter Assets animator). One speed, four directions
+    /// (A/D = left/right, W = away from camera, S = toward camera), jump, always-safe falls.
+    /// Values are world units. The rat is 1 unit tall (see GAME_DESIGN section 3 and 17).
+    /// </summary>
+    [RequireComponent(typeof(CharacterController), typeof(RatInput))]
+    public class RatController : MonoBehaviour
+    {
+        [Header("Movement (world units)")]
+        public float moveSpeed = 4f;
+        [Tooltip("Ground acceleration, units/s^2")]
+        public float groundAcceleration = 45f;
+        [Tooltip("Air control acceleration, units/s^2")]
+        public float airAcceleration = 18f;
+        [Range(0f, 0.3f)] public float rotationSmoothTime = 0.08f;
+
+        [Header("Jump")]
+        public float jumpHeight = 1.5f;
+        public float gravity = -30f;
+        public float fallTimeout = 0.12f;
+        public float terminalVelocity = -45f;
+
+        [Header("Ground check")]
+        public float groundedOffset = 0.15f;
+        public float groundedRadius = 0.2f;
+
+        [Header("Gripping a heavy object [A-5]")]
+        [Tooltip("Push/pull speed. Slower than walking; no jumping while gripping")]
+        public float heavyMoveSpeed = 1.8f;
+
+        [Header("Bumping loose props")]
+        public float pushPower = 2.5f;
+        [Tooltip("Rigidbodies heavier than this are never moved by bumping (heavy objects need a grip)")]
+        public float pushMaxMass = 5f;
+
+        [Header("Audio (character feel only, never counts as noise)")]
+        public AudioClip landingAudioClip;
+        public AudioClip[] footstepAudioClips;
+        [Range(0, 1)] public float footstepVolume = 0.4f;
+
+        public bool Grounded { get; private set; } = true;
+        public bool ExternalControl { get; private set; }
+        public float JumpVelocity => Mathf.Sqrt(jumpHeight * -2f * gravity);
+        public Vector3 HorizontalVelocity => _horizontalVelocity;
+
+        /// <summary>Non-zero while gripping a heavy object: the only axis the rat may move along (toward = push, away = pull).</summary>
+        public Vector3 GripAxis { get; set; }
+        public bool GrippingHeavy => GripAxis != Vector3.zero;
+
+        CharacterController _cc;
+        RatInput _input;
+        Animator _animator;
+        Vector3 _horizontalVelocity;
+        float _verticalVelocity;
+        float _rotationVelocity;
+        float _fallTimer;
+        float _animBlend;
+        bool _externalGroundedAnim = true;
+        readonly Collider[] _groundHits = new Collider[8];
+
+        static readonly int AnimSpeed = Animator.StringToHash("Speed");
+        static readonly int AnimGrounded = Animator.StringToHash("Grounded");
+        static readonly int AnimJump = Animator.StringToHash("Jump");
+        static readonly int AnimFreeFall = Animator.StringToHash("FreeFall");
+        static readonly int AnimMotionSpeed = Animator.StringToHash("MotionSpeed");
+
+        void Awake()
+        {
+            _cc = GetComponent<CharacterController>();
+            _input = GetComponent<RatInput>();
+            _animator = GetComponent<Animator>();
+        }
+
+        void Update()
+        {
+            if (ExternalControl)
+            {
+                UpdateAnimatorExternal();
+                return;
+            }
+
+            GroundedCheck();
+            JumpAndGravity();
+            Move();
+        }
+
+        // ---- external control (climbing, hanging) -------------------------------------------------
+
+        /// <summary>Hand the rat over to another system (climbing). The CharacterController is switched off.</summary>
+        public void BeginExternalControl(bool groundedAnim = true)
+        {
+            ExternalControl = true;
+            _externalGroundedAnim = groundedAnim;
+            _cc.enabled = false;
+            _horizontalVelocity = Vector3.zero;
+            _verticalVelocity = 0f;
+        }
+
+        /// <summary>Take the rat back, optionally launching it (jump-off) or just dropping it (release).</summary>
+        public void EndExternalControl(Vector3 horizontalVelocity, float verticalVelocity)
+        {
+            ExternalControl = false;
+            _cc.enabled = true;
+            _horizontalVelocity = horizontalVelocity;
+            _verticalVelocity = verticalVelocity;
+            _fallTimer = fallTimeout;
+            Grounded = false;
+        }
+
+        public void SetPosition(Vector3 position) => transform.position = position;
+
+        public void FaceDirection(Vector3 direction, float turnSpeed = 14f)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f) return;
+            transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), turnSpeed * Time.deltaTime);
+        }
+
+        // ---- locomotion -------------------------------------------------------------------------------
+
+        void GroundedCheck()
+        {
+            Vector3 center = transform.position + Vector3.up * (groundedRadius - groundedOffset);
+            int count = Physics.OverlapSphereNonAlloc(center, groundedRadius, _groundHits, ~0, QueryTriggerInteraction.Ignore);
+            bool grounded = false;
+            for (int i = 0; i < count; i++)
+            {
+                if (_groundHits[i].transform.root == transform.root) continue;
+                grounded = true;
+                break;
+            }
+            Grounded = grounded;
+        }
+
+        void JumpAndGravity()
+        {
+            if (Grounded)
+            {
+                _fallTimer = fallTimeout;
+                if (_verticalVelocity < 0f) _verticalVelocity = -2f;
+
+                if (_input.ConsumeJump() && !GrippingHeavy)
+                {
+                    _verticalVelocity = JumpVelocity;
+                    if (_animator) _animator.SetBool(AnimJump, true);
+                }
+            }
+            else if (_fallTimer >= 0f)
+            {
+                _fallTimer -= Time.deltaTime;
+            }
+
+            if (_verticalVelocity > terminalVelocity) _verticalVelocity += gravity * Time.deltaTime;
+        }
+
+        void Move()
+        {
+            Vector2 move = _input.Move;
+            Vector3 wish = new Vector3(move.x, 0f, move.y);
+            if (wish.sqrMagnitude > 1f) wish.Normalize();
+
+            float speed = moveSpeed;
+            if (GrippingHeavy)
+            {
+                // Only the facing axis counts: toward the object pushes, away pulls.
+                wish = GripAxis * Mathf.Clamp(Vector3.Dot(wish, GripAxis), -1f, 1f);
+                speed = heavyMoveSpeed;
+            }
+            bool hasInput = wish.sqrMagnitude > 0.01f;
+
+            Vector3 target = hasInput ? wish.normalized * speed : Vector3.zero;
+            float accel = Grounded ? groundAcceleration : airAcceleration;
+            _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, target, accel * Time.deltaTime);
+
+            if (hasInput && !GrippingHeavy)
+            {
+                float targetYaw = Mathf.Atan2(wish.x, wish.z) * Mathf.Rad2Deg;
+                float yaw = Mathf.SmoothDampAngle(transform.eulerAngles.y, targetYaw, ref _rotationVelocity, rotationSmoothTime);
+                transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            }
+
+            Vector3 motion = (_horizontalVelocity + Vector3.up * _verticalVelocity) * Time.deltaTime;
+            _cc.Move(motion);
+
+            // Walls and props stop us: keep the real velocity so we never build up hidden speed.
+            Vector3 actual = _cc.velocity;
+            _horizontalVelocity = new Vector3(actual.x, 0f, actual.z);
+
+            UpdateAnimator(hasInput);
+        }
+
+        void UpdateAnimator(bool hasInput)
+        {
+            if (!_animator) return;
+
+            // Starter Assets blend tree: 0 = idle, 2 = walk, ~5.3 = run. We only walk, so scale to the walk value.
+            float speedFraction = moveSpeed > 0f ? _horizontalVelocity.magnitude / moveSpeed : 0f;
+            _animBlend = Mathf.Lerp(_animBlend, speedFraction * 2f, Time.deltaTime * 12f);
+            if (_animBlend < 0.01f) _animBlend = 0f;
+
+            _animator.SetFloat(AnimSpeed, _animBlend);
+            _animator.SetFloat(AnimMotionSpeed, 1f);
+            _animator.SetBool(AnimGrounded, Grounded);
+
+            if (Grounded)
+            {
+                _animator.SetBool(AnimJump, false);
+                _animator.SetBool(AnimFreeFall, false);
+            }
+            else if (_fallTimer < 0f)
+            {
+                _animator.SetBool(AnimFreeFall, true);
+            }
+        }
+
+        void UpdateAnimatorExternal()
+        {
+            if (!_animator) return;
+            _animator.SetFloat(AnimSpeed, 0f);
+            _animator.SetFloat(AnimMotionSpeed, 1f);
+            _animator.SetBool(AnimGrounded, _externalGroundedAnim);
+            _animator.SetBool(AnimJump, false);
+            _animator.SetBool(AnimFreeFall, false);
+        }
+
+        // ---- physics bumping --------------------------------------------------------------------------
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            Rigidbody body = hit.collider.attachedRigidbody;
+            if (body == null || body.isKinematic || body.mass > pushMaxMass) return;
+            if (hit.moveDirection.y < -0.3f) return; // standing on it, not bumping it
+
+            Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);
+            body.linearVelocity = push * pushPower;
+        }
+
+        // ---- animation events from the Starter Assets clips (feel only, A-7) ---------------------------
+
+        void OnFootstep(AnimationEvent animationEvent)
+        {
+            if (animationEvent.animatorClipInfo.weight < 0.5f || footstepAudioClips == null || footstepAudioClips.Length == 0) return;
+            var clip = footstepAudioClips[Random.Range(0, footstepAudioClips.Length)];
+            if (clip) AudioSource.PlayClipAtPoint(clip, transform.position, footstepVolume);
+        }
+
+        void OnLand(AnimationEvent animationEvent)
+        {
+            if (animationEvent.animatorClipInfo.weight < 0.5f || !landingAudioClip) return;
+            AudioSource.PlayClipAtPoint(landingAudioClip, transform.position, footstepVolume);
+        }
+
+        void OnDrawGizmosSelected()
+        {
+            Gizmos.color = Grounded ? new Color(0f, 1f, 0f, 0.35f) : new Color(1f, 0f, 0f, 0.35f);
+            Gizmos.DrawSphere(transform.position + Vector3.up * (groundedRadius - groundedOffset), groundedRadius);
+        }
+    }
+}

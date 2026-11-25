@@ -15,55 +15,55 @@ Tasks are grouped by system, not by person, because team roles were not specifie
 
 - [ ] **P0** Review the assumptions ([section 18](GAME_DESIGN.md#18-assumption-register)), especially A-3
 - [ ] **P0** Share the working scale with the modellers: rat 1 unit, countertop about 6 rats
-- [ ] **P0** Import Third Person Starter Assets v2.0.2 (user), check it compiles with Cinemachine 3.1.8 and URP
-- [ ] **P0** Choose one input asset and set up Move, Jump and Grip
+- [x] **P0** Import Third Person Starter Assets v2.0.2 (user), check it compiles with Cinemachine 3.1.8 and URP
+- [x] **P0** Choose one input asset and set up Move, Jump and Grip
 - [x] **P0** Commit the intended removal of `Core` and VContainer
-- [ ] **P1** Create a game scene; stop using `SampleScene` as the only scene in the build list
+- [x] **P1** Create a game scene; stop using `SampleScene` as the only scene in the build list
 
 ## Rat movement
 
-- [ ] **P0** Adapt the controller: four directions, jump, falling, one speed
-- [ ] **P0** Fix jump height, jump distance and speed, then write them in the tunable values
-- [ ] **P0** Bump loose props with physics
+- [x] **P0** Adapt the controller: four directions, jump, falling, one speed
+- [x] **P0** Fix jump height, jump distance and speed, then write them in the tunable values
+- [x] **P0** Bump loose props with physics
 
 Done when: the rat crosses a greybox kitchen and its jump reach is known and stable.
 
 ## Camera
 
-- [ ] **P0** Follow left/right with damping
-- [ ] **P1** Depth zoom: deeper = in, closer = out
-- [ ] **P1** Vertical tracking while climbing
-- [ ] **P1** Keep the rat and nearby objects in view at the edges of the kitchen
+- [x] **P0** Follow left/right with damping
+- [x] **P1** Depth zoom: deeper = in, closer = out
+- [x] **P1** Vertical tracking while climbing
+- [x] **P1** Keep the rat and nearby objects in view at the edges of the kitchen
 
 Done when: nobody loses sight of the rat during a full run.
 
 ## Grip and objects
 
-- [ ] **P0** Grip: hold LMB, choose one target, release
-- [ ] **P0** Carry and place one light object
-- [ ] **P1** Push and pull a heavy object
-- [ ] **P1** Stepping blocks: placed objects can be stood on
-- [ ] **P1** A heavy object that opens a path
+- [x] **P0** Grip: hold LMB, choose one target, release
+- [x] **P0** Carry and place one light object
+- [x] **P1** Push and pull a heavy object
+- [x] **P1** Stepping blocks: placed objects can be stood on
+- [x] **P1** A heavy object that opens a path
 
 Done when: every grip in [CONTROLS_AND_UI.md](CONTROLS_AND_UI.md#what-is-allowed-in-each-state) behaves as listed.
 
 ## Climbing
 
-- [ ] **P0** Marked edges: grab, hang, pull up, let go
-- [ ] **P0** Marked surfaces: climb up and down
-- [ ] **P1** Move along edges
-- [ ] **P1** Jump off backwards with Space, and catch another edge in the air
+- [x] **P0** Marked edges: grab, hang, pull up, let go
+- [x] **P0** Marked surfaces: climb up and down
+- [x] **P1** Move along edges
+- [x] **P1** Jump off backwards with Space, and catch another edge in the air
 - [ ] **P1** Decide O-3 (faces that point left or right)
 
 Done when: chair to table, drawers to counter, and shelf to shelf can all be done repeatedly without getting stuck.
 
 ## Cheese, terrier, timer
 
-- [ ] **P0** Cheese as a silent light object
-- [ ] **P0** Terrier: auto-deliver and count
-- [ ] **P0** Countdown timer
+- [x] **P0** Cheese as a silent light object
+- [x] **P0** Terrier: auto-deliver and count
+- [x] **P0** Countdown timer
 - [ ] **P1** Terrier counts as hidden
-- [ ] **P1** Return lost cheese to its start (A-8)
+- [x] **P1** Return lost cheese to its start (A-8)
 
 ## Noise, homeowner, hiding
 
@@ -88,8 +88,8 @@ Done when: a tester can say why they were caught or safe.
 
 ## Level
 
-- [ ] **P0** Greybox of all zones with working connections
-- [ ] **P0** 5 cheese locations, each with a carry-safe way home
+- [x] **P0** Greybox of all zones with working connections
+- [x] **P0** 5 cheese locations, each with a carry-safe way home
 - [ ] **P0** A reachable shadow near every likely noise spot
 - [ ] **P1** Loose props placed where they create real risk
 
