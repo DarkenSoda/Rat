@@ -301,9 +301,9 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Circle hold on rat | a few seconds (about 2 s) | Length is [A-9] |
 | Body points / blocked needed | 3 / 2 | [A-3] |
 | Hard impact speed | to be found in playtest | Rule confirmed, value not |
-| Move speed | 4 units/s | Set on Day 1, untested in play |
-| Jump height | 1.5 units | Set on Day 1, untested in play |
-| Jump distance | about 2.5 units (level gaps are at most 1.5) | Set on Day 1, untested in play |
+| Move speed | 4 units/s | Set on Day 1, play-tested 2026-11-25 |
+| Jump height | 1.5 units | Set on Day 1, play-tested 2026-11-25 |
+| Jump distance | about 2.5 units (level gaps are at most 1.5) | Set on Day 1, play-tested 2026-11-25 |
 | Heavy object speed | slower than walking | [A-5] |
 | Camera zoom range and damping | to be found in prototype | Behavior confirmed, values not |
 | Rat height | 1 unit | Confirmed starting value, may change with the models |
