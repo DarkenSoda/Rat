@@ -301,11 +301,15 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Circle hold on rat | about 2 s | Confirmed |
 | Body points / blocked needed | 3 (at 0.1, 0.5 and 0.9 units) / 2 | Confirmed. Heights set on Day 2 |
 | Hard impact speed | 4.5 units/s (a free fall of about 1 unit) | Set on Day 2, not play-tested by people yet |
-| Move speed | 4 units/s | Set on Day 1, play-tested 2026-11-25 |
+| Move speed | 3 units/s (was 4) | Set on Day 1, play-tested 2026-11-25; 25% slower on 2026-11-27, with every rat speed and action time |
 | Jump height | 1.5 units | Set on Day 1, play-tested 2026-11-25 |
-| Jump distance | about 2.5 units (level gaps are at most 1.5) | Set on Day 1, play-tested 2026-11-25 |
-| Heavy object speed | 1.8 units/s (walking is 4) | Confirmed rule, value set on Day 1 |
+| Jump distance | about 1.9 units at the slower walk (was 2.5; level gaps are at most 1.5). Jump height and gravity unchanged | Set on Day 1, play-tested 2026-11-25; distance follows the walk since 2026-11-27 |
+| Heavy object speed | Push 1.35 units/s (walking is 3). Pull 0.45 units/s, steady | Push confirmed rule (slower than walking), value set on Day 1 and 25% slower on 2026-11-27. Pull chosen 2026-11-27, not play-tested by people yet |
 | Camera distance | about 10.5 units at the front, 8.5 when the rat is deepest | Chosen 2026-11-26 (was 22 / 18); not play-tested by people yet |
+| Pull-up onto a ledge | about 3.2 s (2.4 before 2026-11-27, 0.5 before 2026-11-26) | Chosen 2026-11-26; the rat climbs over and stands up slowly |
+| Climb, shimmy and push speeds | unchanged; animations play faster to match (about 3.6x climbing, 6.6x pushing, 10x shimmying). Climbing and shimmying move the rat by the clips' own root motion at those speeds | Chosen 2026-11-26; root motion 2026-11-27 |
+| Walk animation | the walk clip only, played about 2.7x so the feet keep up with 3 units/s (no run clip) | Chosen 2026-11-27 |
+| Pull animation | the pull clip loops without stopping at the rate that matches 0.45 units/s (about 3.5x) | Chosen 2026-11-27 (tugs tried the same day, replaced) |
 | Rat height | 1 unit | Confirmed starting value, may change with the models |
 | Countertop height | about 6 rats | Confirmed starting value, may change with the models |
 | Ceiling light angle | 50 degrees down, from the front right (shadows fall back and left) | Set on Day 2, not play-tested by people yet |

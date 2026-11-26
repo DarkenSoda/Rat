@@ -40,6 +40,36 @@ Not done on Day 2: playtests by people, a Windows build, any audio (the events a
 - Camera at about 10 units instead of 22; the homeowner silhouette is smaller, cast at the rat's level and holds still while the rat is hidden
 - Scene hand edits made in the Editor on 2026-11-26 (rat climb distance 0.2, table edge zone) were kept as they are
 
+**Animation sync** (2026-11-26)
+
+- One-off actions show the clip frame for the action's own progress (Animator time parameters): catching an edge, pulling up, taking hold of a heavy object, picking up and putting down. The rat steps in to reach an object, the object moves with the hands, and it is let go when it touches the surface
+- Moving actions play at the rate that keeps hands and feet planted: rat speed divided by how far the clip travels per second (from its root motion, checked to within 8%)
+- Pull-up takes 2.4 s and follows the clip's own path: pull, knee on the top, stand up
+- Transitions use fixed durations in seconds
+
+**Animation feel** (2026-11-27)
+
+- Walk plays at moveSpeed / (2 x rat scale), about 3.6x: the planted foot slides about 1 unit/s instead of 3.2 (measured in Play mode)
+- Pulling is steady at heavyPullSpeed (0.6) and the pull clip loops at the matching rate (tugs were tried first and replaced the same day)
+- End of the pull-up: the clip holds the body about 0.15 units high, so from 80% of the pull-up until the rat stands again the body is lowered until the lower foot rests on the top (soles within 1 cm, measured in Play mode)
+
+**Climbing: root motion and IK** (2026-11-27)
+
+- Climbing up and down a face and shimmying along a lip move the rat by the clips' own root motion (RatClimb.OnAnimatorMove), kept on the face and inside the zone; input sets the playback rate. The catch into a hang follows the catch clip's root path (RatClimb.hangCatchPath, baked), as the pull-up already did
+- All climbing clips now carry the body at one height above the rat (centre-of-mass based, Rat / Build Rat Animator). Before, climbing down sat 0.75 units higher than climbing up and the catch ended 0.35 above the hang, so the body jumped between them
+- IK: hands on the lip (each keeps its place along it, so shimmying goes hand over hand) and on a climbed face; feet on a climbed face, on a wall under a lip (pantry) and on the ground (steps and props)
+- Hang distances fitted to the clips: 0.08 from the lip (was 0.16; the hang clip holds the hands almost straight up), top of a climbable face 1.12 below the top (was 0.95), and a pull-up from a face first closes in to the hang distance. Hands leave the lip at 50% of the pull-up (was 60%)
+- A face shorter than the hang (Climb_ChairBack, 0.15 tall) is held under its top instead of above it
+- Checked in Play mode on all 11 zones (catch or climb, hang, shimmy, climb down, pull-up, stand): hands within 2 cm of the lip, toes within 1 cm of climbed faces, soles within 3 mm of every top
+- Scene fix: Climb_ChairFront's lip was 5 (the table's) on a chair seat at 3, so the rat pulled up into the air and fell; now 3
+- Not fixed, level layout: Edge_TableLeft's middle lands on Prop_Cup_Table, so a pull-up there ends standing on the cup
+
+**Slower rat** (2026-11-27)
+
+- Every rat speed x0.75 and every rat action time x4/3: walk 3, push 1.35, pull 0.45, climb 1.2, shimmy 1.5 units/s; acceleration, turning, hide pose and climb snapping to match; pull-up 3.2 s, catch 0.53 s, grab 0.47 s, pick up and put down 1.07 s. Values are on the Rat prefab (and the code defaults); PullUpSeconds in RatAnimationBuilder is 3.2
+- Jumping is unchanged (height, gravity, jump-off). Running jumps reach about 1.9 units instead of 2.5, still over the 1.5 gaps
+- The clips follow by themselves: walk 2.7x, climb 3.6x, shimmy 10x, push 6.6x, pull 3.5x
+
 ### Working on the scene
 
 - `Rat / Add Stealth and UI` adds or refreshes Day 2 in the open scene and keeps hand edits outside the `Stealth`, `UI` and `EventSystem` roots. Anything edited inside those three is rebuilt.

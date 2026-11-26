@@ -8,6 +8,11 @@ namespace RatGame
     ///  Edge: hang below the lip, A/D along the lip, W pulls up.
     ///  Space: jump off backwards, away from the face. With grip still held the rat can catch another zone.
     /// Started by <see cref="RatGrip"/>.
+    ///
+    /// Climbing and shimmying move by the clip's own root motion (<see cref="OnAnimatorMove"/>), kept on the face and
+    /// inside the zone, so hands and feet stay where the clip plants them. The catch and the pull-up follow the clip's
+    /// root path, fitted between where the rat is and where it has to end up. Input only sets how fast the clip plays
+    /// (<see cref="ClimbIntent"/>). Without the rat Animator the rat moves at the same speeds without the clips.
     /// </summary>
     [RequireComponent(typeof(RatController), typeof(RatInput))]
     public class RatClimb : MonoBehaviour
@@ -19,23 +24,31 @@ namespace RatGame
         public float regripCooldown = 0.3f;
 
         [Header("Climb")]
-        public float climbSpeed = 1.6f;
-        public float shuffleSpeed = 2f;
+        public float climbSpeed = 1.2f;
+        public float shuffleSpeed = 1.5f;
         [Tooltip("Distance between the rat and the face while climbing")]
         public float holdDistance = 0.35f;
-        [Tooltip("Rat feet are this far below the lip or the top while hanging")]
-        public float hangDrop = 0.95f;
-        public float snapSpeed = 10f;
+        [Tooltip("At the top of a climbable face the rat is this far below the top; with the climb clip the hands then reach the top, as on an edge")]
+        public float hangDrop = 1.12f;
+        public float snapSpeed = 7.5f;
 
         [Header("Hanging from an edge")]
         [Tooltip("Rat feet are this far below the lip while hanging; with the hang clip the hands then reach the lip")]
         public float edgeHangDrop = 1.12f;
-        [Tooltip("Distance between the rat and the face below the lip while hanging")]
-        public float edgeHoldDistance = 0.16f;
+        [Tooltip("Distance between the rat and the lip while hanging. The hang clip holds the hands almost straight above the body, so this is about how far the fingers reach over the lip")]
+        public float edgeHoldDistance = 0.08f;
         [Tooltip("Half the distance between the hands on the lip")]
         public float edgeHandSpacing = 0.11f;
-        public float pullUpTime = 0.5f;
-        public float pullUpArc = 0.25f;
+        [Tooltip("Time from catching an edge to hanging still. The catch clip is shown for the same progress")]
+        public float hangCatchTime = 0.53f;
+        [Tooltip("Share of the way into the hang over the catch (0 to 1, may overshoot as the body swings). Baked from the clip by Rat / Build Rat Animator")]
+        public AnimationCurve hangCatchPath = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        [Tooltip("Time to climb over the top and stand up. The Animator shows the pull-up frame for the same progress")]
+        public float pullUpTime = 3.2f;
+        [Tooltip("Share of the height gained over the pull-up (0 to 1). Baked from the clip by Rat / Build Rat Animator")]
+        public AnimationCurve pullUpRise = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
+        [Tooltip("Share of the move onto the top over the pull-up (0 to 1). Baked from the clip by Rat / Build Rat Animator")]
+        public AnimationCurve pullUpForward = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
 
         [Header("Jump off backwards")]
         public float jumpOffSpeed = 3.5f;
@@ -46,25 +59,55 @@ namespace RatGame
         public Mode CurrentMode { get; private set; }
         public bool Active => CurrentMode != Mode.None;
 
+        /// <summary>0 to 1 over the pull-up; 0 when not pulling up.</summary>
+        public float PullUpProgress => CurrentMode == Mode.PullUp ? Mathf.Clamp01(_pullT) : 0f;
+
+        /// <summary>Height the rat stands at on the top once the pull-up ends (only meaningful while pulling up).</summary>
+        public float StandHeight => _pullEnd.y;
+
+        /// <summary>0 to 1 from catching an edge until hanging still; 1 once settled or when not on an edge.</summary>
+        public float HangCatchProgress => CurrentMode == Mode.Edge ? Mathf.Clamp01(_catchT) : 1f;
+
         /// <summary>Set after a pull-up. Grip must be released once before anything else can be gripped.</summary>
         public bool NeedsRelease { get; set; }
 
+        /// <summary>
+        /// How fast the player asks the rat to move along the face while climbing or hanging (world units/s): up/down on a
+        /// climbable face, sideways on a face or an edge. Zero at a zone's end. The clips play at the rate that matches it.
+        /// </summary>
+        public Vector3 ClimbIntent { get; private set; }
+
+        /// <summary>The zone being climbed, hung from or pulled up onto; null when not climbing.</summary>
+        public ClimbZone Zone => _surface != null ? _surface : _edge;
+
+        /// <summary>Height of the lip the hands hold: the edge's lip or the top of the climbable face.</summary>
+        public float LipY => _edge != null ? _edge.lipY : _surface != null ? _surface.TopY : 0f;
+
         RatController _rat;
         RatInput _input;
+        Animator _animator;
+        RatAnimation _animation;
         ClimbSurface _surface;
         ClimbEdge _edge;
         float _lateral;
         float _y;
         float _cooldownUntil;
-        Vector3 _pullStart, _pullEnd, _pullFace;
+        Vector3 _pullStart, _pullEnd, _pullFace, _pullCloser;
         float _pullT;
+        Vector3 _catchFrom;
+        float _catchT = 1f;
         readonly Collider[] _hits = new Collider[16];
 
         void Awake()
         {
             _rat = GetComponent<RatController>();
             _input = GetComponent<RatInput>();
+            _animator = GetComponent<Animator>();
+            _animation = GetComponent<RatAnimation>();
         }
+
+        /// <summary>True when the clips move the rat (the rat Animator is set up).</summary>
+        bool RootMotion => _animation != null && _animation.Ready;
 
         /// <summary>Try to catch a marked edge or surface in front of the rat. Empty hands only (checked by the caller).</summary>
         public bool TryStart()
@@ -105,7 +148,7 @@ namespace RatGame
             CurrentMode = Mode.Surface;
             _lateral = SidewaysCoordinate(surface, transform.position);
             ClampLateral(surface);
-            _y = Mathf.Clamp(transform.position.y, surface.BottomY, surface.TopY - hangDrop);
+            _y = Mathf.Clamp(transform.position.y, LowestY(surface), surface.TopY - hangDrop);
             return true;
         }
 
@@ -118,6 +161,8 @@ namespace RatGame
             _lateral = SidewaysCoordinate(edge, transform.position);
             ClampLateral(edge);
             _y = edge.lipY - edgeHangDrop;
+            _catchFrom = transform.position;
+            _catchT = 0f;
             return true;
         }
 
@@ -138,32 +183,31 @@ namespace RatGame
             if (_input.ConsumeJump()) { JumpOff(s.Forward); return; }
 
             Vector2 move = _input.Move;
-            if (s.allowSideways && s.FacesDepthAxis)
-            {
-                _lateral += move.x * shuffleSpeed * Time.deltaTime;
-                ClampLateral(s);
-            }
-
-            _y += move.y * climbSpeed * Time.deltaTime;
+            // Sideways has no clip of its own, so it is moved here; the climb clip only plays along with it.
+            float sideways = s.allowSideways && s.FacesDepthAxis ? LateralSpeed(s, move.x) : 0f;
+            _lateral += sideways * Time.deltaTime;
+            ClampLateral(s);
 
             float topY = s.TopY - hangDrop;
-            if (_y <= s.BottomY && move.y < 0f)
+            if (_y <= LowestY(s) + 0.001f && move.y < 0f)
             {
-                _y = s.BottomY;
+                _y = LowestY(s);
                 Drop(); // climbed down to the bottom: step off
                 NeedsRelease = true; // don't re-catch the same face while grip is still held
                 return;
             }
-            if (_y >= topY)
+            if (_y >= topY - 0.001f && move.y > 0.1f)
             {
                 _y = topY;
-                if (move.y > 0.1f)
-                {
-                    BeginPullUp(s, s.TopY, s.pullUpDepth);
-                    return;
-                }
+                BeginPullUp(s, s.TopY, s.pullUpDepth);
+                return;
             }
 
+            float vertical = move.y * climbSpeed;
+            ClimbIntent = LateralAxis(s) * sideways + Vector3.up * vertical;
+            if (RootMotion) return; // OnAnimatorMove climbs by the clip and places the rat
+
+            _y = Mathf.Clamp(_y + vertical * Time.deltaTime, LowestY(s), topY);
             ApplyPose(s, _lateral, _y, holdDistance);
         }
 
@@ -171,22 +215,60 @@ namespace RatGame
         {
             var e = _edge;
             if (!_input.GripHeld) { Drop(); return; }
+
+            // Catching: the rat swings into the hang along the catch clip's own path, over the time the clip is shown.
+            ClimbIntent = Vector3.zero;
+            if (_catchT < 1f)
+            {
+                _catchT += Time.deltaTime / Mathf.Max(0.05f, hangCatchTime);
+                float s = RootMotion ? hangCatchPath.Evaluate(Mathf.Clamp01(_catchT)) : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_catchT));
+                _rat.SetPosition(Vector3.LerpUnclamped(_catchFrom, HangPosition(e, _lateral, e.lipY - edgeHangDrop, edgeHoldDistance), s));
+                _rat.FaceDirection(e.Forward, 20f);
+                return;
+            }
+
             if (_input.ConsumeJump()) { JumpOff(e.Forward); return; }
 
             Vector2 move = _input.Move;
-            if (e.allowShuffle && e.FacesDepthAxis)
-            {
-                _lateral += move.x * shuffleSpeed * Time.deltaTime;
-                ClampLateral(e);
-            }
-
             if (move.y > 0.1f)
             {
                 BeginPullUp(e, e.lipY, e.pullUpDepth);
                 return;
             }
 
+            float sideways = e.allowShuffle && e.FacesDepthAxis ? LateralSpeed(e, move.x) : 0f;
+            ClimbIntent = LateralAxis(e) * sideways;
+            if (RootMotion) return; // OnAnimatorMove shimmies by the clip and places the rat
+
+            _lateral += sideways * Time.deltaTime;
+            ClampLateral(e);
             ApplyPose(e, _lateral, e.lipY - edgeHangDrop, edgeHoldDistance);
+        }
+
+        /// <summary>
+        /// Root motion while climbing or hanging: the clip's own movement this frame, kept to what the zone allows
+        /// (up and down a face, along a lip). Everywhere else the scripts move the rat and the clip's movement is unused.
+        /// </summary>
+        void OnAnimatorMove()
+        {
+            if (!RootMotion || _animator == null) return;
+            Vector3 delta = _animator.deltaPosition;
+
+            if (CurrentMode == Mode.Surface && _surface != null)
+            {
+                // Only the share of the clip that is climbing counts: shuffling sideways plays the clip in place.
+                _y = Mathf.Clamp(_y + delta.y * _animation.ClimbRootShare, LowestY(_surface), _surface.TopY - hangDrop);
+                ApplyPose(_surface, _lateral, _y, holdDistance);
+            }
+            else if (CurrentMode == Mode.Edge && _edge != null && _catchT >= 1f)
+            {
+                // Only while shimmying, and only the way the player asks: hanging still never drifts along the lip.
+                float asked = Vector3.Dot(ClimbIntent, LateralAxis(_edge));
+                float moved = Vector3.Dot(delta, LateralAxis(_edge));
+                if (asked != 0f) _lateral += Mathf.Sign(asked) * Mathf.Max(0f, moved * Mathf.Sign(asked));
+                ClampLateral(_edge);
+                ApplyPose(_edge, _lateral, _edge.lipY - edgeHangDrop, edgeHoldDistance);
+            }
         }
 
         void BeginPullUp(ClimbZone zone, float topY, float depth)
@@ -202,18 +284,28 @@ namespace RatGame
                 _pullEnd = new Vector3(plane + f.x * depth, topY + 0.02f, _lateral);
             }
             _pullStart = transform.position;
+            // The pull-up clip holds the hands almost straight above the body, as when hanging. From a climbable face the
+            // rat is farther back, so over the start of the pull-up it closes in to the hanging distance.
+            _pullCloser = f * Mathf.Max(0f, FaceGap(_pullStart) - edgeHoldDistance);
             _pullFace = f;
             _pullT = 0f;
+            ClimbIntent = Vector3.zero;
             CurrentMode = Mode.PullUp;
         }
 
         void UpdatePullUp()
         {
+            // The body follows the clip's own path: first it rises with the hands on the lip, then it moves onto the top
+            // and stands. Rise and forward come from the clip, so the shown frame and the position always agree.
             _pullT += Time.deltaTime / Mathf.Max(0.05f, pullUpTime);
             float t = Mathf.Clamp01(_pullT);
-            float eased = t * t * (3f - 2f * t);
-            Vector3 p = Vector3.Lerp(_pullStart, _pullEnd, eased);
-            p.y += Mathf.Sin(t * Mathf.PI) * pullUpArc;
+            float rise = pullUpRise.Evaluate(t);
+            // Never away from the face: the clip leans back a few centimetres, but as a share of a long path onto a
+            // deep top that would carry the rat out of reach of the lip.
+            float forward = Mathf.Max(0f, pullUpForward.Evaluate(t));
+            Vector3 start = _pullStart + _pullCloser * Mathf.SmoothStep(0f, 1f, t / 0.15f);
+            Vector3 p = Vector3.LerpUnclamped(new Vector3(start.x, 0f, start.z), new Vector3(_pullEnd.x, 0f, _pullEnd.z), forward);
+            p.y = Mathf.LerpUnclamped(_pullStart.y, _pullEnd.y, rise);
             _rat.SetPosition(p);
             _rat.FaceDirection(_pullFace);
 
@@ -236,30 +328,74 @@ namespace RatGame
         void Finish(Vector3 horizontalVelocity, float verticalVelocity)
         {
             CurrentMode = Mode.None;
+            ClimbIntent = Vector3.zero;
             _surface = null;
             _edge = null;
             _cooldownUntil = Time.time + regripCooldown;
             _rat.EndExternalControl(horizontalVelocity, verticalVelocity);
         }
 
-        /// <summary>Where a hand grips the lip while hanging (side -1 = left, 1 = right). False when not on an edge.</summary>
-        public bool TryGetEdgeHandPoint(int side, out Vector3 point)
+        /// <summary>
+        /// Where a hand holds the lip (an edge's lip, or the top of a climbable face while pulling up onto it), near the
+        /// given point: the hand keeps its own place along the lip, so shimmying goes hand over hand.
+        /// The hands never cross: side -1 (left) stays left of side 1 (right) by at least edgeHandSpacing.
+        /// False when not holding a lip.
+        /// </summary>
+        public bool TryGetLipPoint(Vector3 near, int side, out Vector3 point)
         {
             point = default;
-            if (CurrentMode != Mode.Edge || _edge == null) return false;
-            Vector3 f = _edge.Forward;
+            bool holding = (CurrentMode == Mode.Edge && _edge != null) || (CurrentMode == Mode.PullUp && Zone != null);
+            if (!holding) return false;
+            var zone = Zone;
+            Vector3 f = zone.Forward;
             Vector3 right = Vector3.Cross(Vector3.up, f);
-            float plane = _edge.FacePlaneCoordinate;
-            Vector3 lip = _edge.FacesDepthAxis
-                ? new Vector3(transform.position.x, _edge.lipY, plane)
-                : new Vector3(plane, _edge.lipY, transform.position.z);
-            point = lip + right * (side * edgeHandSpacing) + f * 0.03f; // fingers just over the top
+            float plane = zone.FacePlaneCoordinate;
+            // Along the lip, measured to the rat's right: where the clip has the hand, kept on its own side and in reach.
+            Vector3 body = HangPosition(zone, _lateral, 0f, 0f);
+            float along = Vector3.Dot(near - body, right);
+            along = side < 0 ? Mathf.Clamp(along, -0.3f, -edgeHandSpacing * 0.5f) : Mathf.Clamp(along, edgeHandSpacing * 0.5f, 0.3f);
+            Vector3 lip = new Vector3(body.x, LipY, body.z) + right * along;
+            // ...and never past the end of the zone.
+            float c = SidewaysCoordinate(zone, lip);
+            float clamped = Mathf.Clamp(c, zone.CenterAlongFace - zone.HalfWidth, zone.CenterAlongFace + zone.HalfWidth);
+            lip += LateralAxis(zone) * (clamped - c);
+            point = lip + f * 0.03f; // fingers just over the top
             return true;
+        }
+
+        /// <summary>
+        /// Signed distance from a point to the face being climbed, positive on the rat's side. On an edge this is the lip's
+        /// plane; whether there is a wall under it is for the caller to find out.
+        /// </summary>
+        public float FaceGap(Vector3 p)
+        {
+            var zone = Zone;
+            if (zone == null) return float.PositiveInfinity;
+            Vector3 f = zone.Forward;
+            return zone.FacesDepthAxis ? (zone.FacePlaneCoordinate - p.z) * f.z : (zone.FacePlaneCoordinate - p.x) * f.x;
         }
 
         // ---- geometry helpers ---------------------------------------------------------------------------
 
         static float SidewaysCoordinate(ClimbZone zone, Vector3 p) => zone.FacesDepthAxis ? p.x : p.z;
+
+        /// <summary>
+        /// Lowest the rat climbs on a face: its bottom, or for a face shorter than the hang (a chair back's top rail) the
+        /// hang under its top, so the hands are on the top and not above it.
+        /// </summary>
+        float LowestY(ClimbSurface s) => Mathf.Min(s.BottomY, s.TopY - hangDrop);
+
+        /// <summary>The world axis the sideways coordinate runs along.</summary>
+        static Vector3 LateralAxis(ClimbZone zone) => zone.FacesDepthAxis ? Vector3.right : Vector3.forward;
+
+        /// <summary>Sideways speed for this input, zero when the rat is already at that end of the zone.</summary>
+        float LateralSpeed(ClimbZone zone, float input)
+        {
+            float half = Mathf.Max(0f, zone.HalfWidth - 0.3f);
+            float offset = _lateral - zone.CenterAlongFace;
+            if ((input > 0f && offset >= half - 0.001f) || (input < 0f && offset <= -half + 0.001f)) return 0f;
+            return input * shuffleSpeed;
+        }
 
         void ClampLateral(ClimbZone zone)
         {
@@ -270,14 +406,17 @@ namespace RatGame
 
         void ApplyPose(ClimbZone zone, float lateral, float y, float hold)
         {
+            _rat.SetPosition(Vector3.MoveTowards(transform.position, HangPosition(zone, lateral, y, hold), snapSpeed * Time.deltaTime));
+            _rat.FaceDirection(zone.Forward);
+        }
+
+        static Vector3 HangPosition(ClimbZone zone, float lateral, float y, float hold)
+        {
             Vector3 f = zone.Forward;
             float plane = zone.FacePlaneCoordinate;
-            Vector3 target = zone.FacesDepthAxis
+            return zone.FacesDepthAxis
                 ? new Vector3(lateral, y, plane - f.z * hold)
                 : new Vector3(plane - f.x * hold, y, lateral);
-
-            _rat.SetPosition(Vector3.MoveTowards(transform.position, target, snapSpeed * Time.deltaTime));
-            _rat.FaceDirection(f);
         }
     }
 }
