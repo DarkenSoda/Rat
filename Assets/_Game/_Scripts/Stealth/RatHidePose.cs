@@ -13,7 +13,7 @@ namespace RatGame
         [Tooltip("The skeleton root that is squashed. Found by name (Skeleton) when empty")]
         public Transform body;
         [Range(0.3f, 1f)] public float squash = 0.6f;
-        public float poseSpeed = 6f;
+        public float poseSpeed = 4.5f;
         public float stillSpeed = 0.1f;
 
         public bool Hiding { get; private set; }

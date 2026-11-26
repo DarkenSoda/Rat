@@ -40,8 +40,26 @@ namespace RatGame
         public float heavyFallSpeed = 1.5f;
         [Tooltip("Gap between the rat's body and a gripped heavy object; the rat steps in to it after grabbing")]
         public float heavyContactGap = 0.04f;
-        [Tooltip("Speed of that step in (units/s)")]
-        public float heavyStepInSpeed = 3f;
+        [Tooltip("Time to take hold of a heavy object, stepping in to it; it cannot move before")]
+        public float heavyGrabTime = 0.47f;
+
+        [Header("Picking up and putting down (the clips show the same progress)")]
+        public float pickUpTime = 1.07f;
+        public float putDownTime = 1.07f;
+        [Tooltip("Share of the pick-up when the hands reach the object. Baked from the clip by Rat / Build Rat Animator")]
+        [Range(0f, 1f)] public float pickUpContact = 0.56f;
+        [Tooltip("Share of the put-down when the object touches the surface. Baked from the clip by Rat / Build Rat Animator")]
+        [Range(0f, 1f)] public float putDownContact = 0.56f;
+        [Tooltip("How far the hands reach in front of the rat; it steps in during the reach when the object is further")]
+        public float handReach = 0.25f;
+
+        /// <summary>0 to 1 while picking up; 1 otherwise.</summary>
+        public float PickUpProgress => Held != null ? Mathf.Clamp01(_pickT) : 1f;
+        /// <summary>0 to 1 while putting down; 1 otherwise.</summary>
+        public float PutDownProgress => _putItem != null || _putT < 1f ? Mathf.Clamp01(_putT) : 1f;
+        /// <summary>0 to 1 while taking hold of a heavy object; 1 otherwise.</summary>
+        public float HeavyGrabProgress => HeavyGripped != null ? Mathf.Clamp01(_grabT) : 1f;
+        public bool HeavyReady => HeavyGripped != null && _grabT >= 1f;
 
         RatController _rat;
         RatInput _input;
@@ -49,7 +67,12 @@ namespace RatGame
         CharacterController _cc;
         Collider[] _heavyColliders;
         Vector3 _heavyOffset;
-        float _stepIn;
+        float _stepIn, _stepInDone, _grabT = 1f;
+        float _pickT = 1f, _putT = 1f;
+        Vector3 _pickFromPosition;
+        Quaternion _pickFromRotation;
+        float _pickStep, _pickStepDone;
+        Carryable _putItem;
         readonly Collider[] _hits = new Collider[16];
 
         void Awake()
@@ -72,6 +95,14 @@ namespace RatGame
 
         void Update()
         {
+            float dt = Time.deltaTime;
+            if (_pickT < 1f)
+            {
+                _pickT += dt / Mathf.Max(0.05f, pickUpTime);
+                StepInToPick();
+            }
+            if (_putT < 1f) _putT += dt / Mathf.Max(0.05f, putDownTime);
+
             if (!_input.GripHeld)
             {
                 _climb.NeedsRelease = false;
@@ -92,6 +123,7 @@ namespace RatGame
 
             if (_rat.ExternalControl || _climb.NeedsRelease || Held != null) return;
 
+            FinishPutDown(); // a new grip always starts with empty hands
             if (!TryPickUp() && !TryGrabHeavy()) _climb.TryStart();
         }
 
@@ -102,7 +134,7 @@ namespace RatGame
             // The object keeps the gap it had when grabbed, so it moves exactly as far as the rat does. The rat walks
             // freely (it ignores the object it holds); HeavyCanMove stops it before the object would hit something.
             var body = HeavyGripped.Body;
-            Vector3 target = transform.position + _rat.GripAxis * _stepIn + _heavyOffset;
+            Vector3 target = transform.position + _rat.GripAxis * (_stepIn - _stepInDone) + _heavyOffset;
             Vector3 step = Vector3.Project(target - body.position, _rat.GripAxis);
             Vector3 v = step / Time.fixedDeltaTime;
             v = Vector3.ClampMagnitude(v, _rat.heavyMoveSpeed * 2f);
@@ -113,6 +145,7 @@ namespace RatGame
         public bool HeavyCanMove(Vector3 step)
         {
             if (HeavyGripped == null || step.sqrMagnitude < 1e-8f) return true;
+            if (_grabT < 1f) return false; // still taking hold
             float distance = step.magnitude + heavySkin;
             foreach (var hit in HeavyGripped.Body.SweepTestAll(step.normalized, distance, QueryTriggerInteraction.Ignore))
             {
@@ -125,9 +158,53 @@ namespace RatGame
 
         void LateUpdate()
         {
-            if (Held == null) return;
-            GetCarryPose(Held, out Vector3 position, out Quaternion rotation);
-            Held.transform.SetPositionAndRotation(position, rotation);
+            if (TryGetHandledPose(out Carryable item, out Vector3 position, out Quaternion rotation, out _))
+                item.transform.SetPositionAndRotation(position, rotation);
+            if (_putItem != null && _putT >= putDownContact) FinishPutDown();
+        }
+
+        /// <summary>
+        /// The object in the rat's hands this frame (being picked up, carried or put down), where it is, and how much
+        /// the hands hold it (0 to 1: rising as they reach it, falling after it is set down). The object itself and the
+        /// hand IK both use this, so they never drift apart.
+        /// </summary>
+        public bool TryGetHandledPose(out Carryable item, out Vector3 position, out Quaternion rotation, out float handWeight)
+        {
+            item = Held != null ? Held : _putItem;
+            position = default;
+            rotation = Quaternion.identity;
+            handWeight = 0f;
+            if (item == null) return false;
+
+            GetCarryPose(item, out position, out rotation);
+            if (Held != null)
+            {
+                // Until the hands reach it the object stays put; then it rises with them into the carry pose.
+                handWeight = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, pickUpContact, _pickT));
+                if (_pickT < 1f)
+                {
+                    float s = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(pickUpContact, 1f, _pickT));
+                    position = Vector3.Lerp(_pickFromPosition, position, s);
+                    rotation = Quaternion.Slerp(_pickFromRotation, rotation, s);
+                }
+            }
+            else
+            {
+                // It goes down with the hands and is let go when it touches the surface.
+                handWeight = 1f;
+                float s = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, putDownContact, _putT));
+                position = Vector3.Lerp(position, PlacePosition(item, position), s);
+            }
+            return true;
+        }
+
+        /// <summary>During the reach the rat steps in until the object is within its hands' reach.</summary>
+        void StepInToPick()
+        {
+            if (_pickStep <= 0f || _cc == null || !_cc.enabled) return;
+            float wanted = _pickStep * Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, pickUpContact, _pickT));
+            if (wanted > _pickStepDone) _cc.Move(transform.forward * (wanted - _pickStepDone));
+            _pickStepDone = wanted;
         }
 
         /// <summary>
@@ -165,8 +242,21 @@ namespace RatGame
 
             if (best == null) return false;
 
+            _pickFromPosition = best.transform.position;
+            _pickFromRotation = best.transform.rotation;
+
+            // How far the near side of the object is beyond the hands' reach: the rat closes that gap while reaching.
+            float toNearSide = float.MaxValue;
+            Vector3 chest = transform.position + Vector3.up * carryHeight;
+            foreach (var c in best.GetComponentsInChildren<Collider>())
+                if (!c.isTrigger) toNearSide = Mathf.Min(toNearSide, Vector3.Dot(c.ClosestPoint(chest) - transform.position, transform.forward));
+            float body = _cc != null ? _cc.radius * transform.lossyScale.x : 0.22f;
+            _pickStep = toNearSide < float.MaxValue ? Mathf.Max(0f, toNearSide - body - handReach) : 0f;
+            _pickStepDone = 0f;
+
             best.BeginCarry(transform.eulerAngles.y);
             Held = best;
+            _pickT = 0f;
             return true;
         }
 
@@ -209,6 +299,8 @@ namespace RatGame
             Vector3 face = best.GetComponent<Collider>() is Collider box ? box.ClosestPoint(transform.position + Vector3.up * 0.5f) : best.Body.position;
             float toFace = Vector3.Dot(face - transform.position, axis);
             _stepIn = Mathf.Max(0f, toFace - (_cc != null ? _cc.radius * transform.lossyScale.x : 0.22f) - heavyContactGap);
+            _stepInDone = 0f;
+            _grabT = 0f;
             _heavyOffset = best.Body.position - (transform.position + axis * _stepIn);
             _heavyOffset.y = 0f;
             return true;
@@ -224,12 +316,14 @@ namespace RatGame
             _rat.GripAxis = Vector3.zero;
         }
 
+        /// <summary>Taking hold: the rat steps in to the object over the same time the grab clip takes.</summary>
         void StepInToHeavy()
         {
-            if (_stepIn <= 0f || _cc == null || !_cc.enabled) return;
-            float step = Mathf.Min(_stepIn, heavyStepInSpeed * Time.deltaTime);
-            _cc.Move(_rat.GripAxis * step);
-            _stepIn -= step;
+            if (_grabT >= 1f) return;
+            _grabT = Mathf.Min(1f, _grabT + Time.deltaTime / Mathf.Max(0.05f, heavyGrabTime));
+            float wanted = _stepIn * Mathf.SmoothStep(0f, 1f, _grabT);
+            if (_cc != null && _cc.enabled && wanted > _stepInDone) _cc.Move(_rat.GripAxis * (wanted - _stepInDone));
+            _stepInDone = wanted;
         }
 
         /// <summary>The rat walks through the object it holds; the object's own movement keeps them apart.</summary>
@@ -240,21 +334,56 @@ namespace RatGame
                 if (c != null && !c.isTrigger) Physics.IgnoreCollision(_cc, c, ignore);
         }
 
-        /// <summary>Let go of the carried object in front of the rat. Silent: it is set down on the surface below.</summary>
+        /// <summary>
+        /// Let go of the carried object. On the ground it is set down on the surface in front of the rat, silently,
+        /// in time with the put-down clip; in the air it is dropped at once.
+        /// </summary>
         void PutDown()
         {
             var item = Held;
             Held = null;
+            bool reached = _pickT >= pickUpContact;
+            _pickT = 1f;
+            FinishPutDown();
 
-            Vector3 p = item.transform.position;
-            if (_rat.Grounded && Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore)
+            if (!reached) // the hands never got there: it stays where it was
+            {
+                item.transform.SetPositionAndRotation(_pickFromPosition, _pickFromRotation);
+                item.EndCarry();
+                return;
+            }
+
+            _putT = 0f;
+            if (_rat.Grounded)
+            {
+                _putItem = item;
+                return;
+            }
+            item.transform.rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            item.EndCarry();
+        }
+
+        /// <summary>Completes a put-down in progress at once (the object lands where it is going).</summary>
+        void FinishPutDown()
+        {
+            if (_putItem == null) return;
+            var item = _putItem;
+            _putItem = null;
+            GetCarryPose(item, out Vector3 from, out Quaternion rotation);
+            item.transform.SetPositionAndRotation(PlacePosition(item, from), rotation);
+            item.EndCarry();
+        }
+
+        /// <summary>Resting position on the surface below a carry position (or the carry position over a drop).</summary>
+        Vector3 PlacePosition(Carryable item, Vector3 from)
+        {
+            Vector3 p = from;
+            if (Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore)
                 && hit.collider.transform.root != transform.root)
             {
                 p.y = hit.point.y + item.BottomOffset + 0.02f;
             }
-
-            item.transform.SetPositionAndRotation(p, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
-            item.EndCarry();
+            return p;
         }
 
         /// <summary>Hand the carried object over without setting it down (used by the terrier).</summary>
@@ -262,6 +391,7 @@ namespace RatGame
         {
             var item = Held;
             Held = null;
+            _pickT = 1f;
             return item;
         }
     }

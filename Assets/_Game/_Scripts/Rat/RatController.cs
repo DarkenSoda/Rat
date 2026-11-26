@@ -12,12 +12,12 @@ namespace RatGame
     public class RatController : MonoBehaviour
     {
         [Header("Movement (world units)")]
-        public float moveSpeed = 4f;
+        public float moveSpeed = 3f;
         [Tooltip("Ground acceleration, units/s^2")]
-        public float groundAcceleration = 45f;
+        public float groundAcceleration = 33.75f;
         [Tooltip("Air control acceleration, units/s^2")]
-        public float airAcceleration = 18f;
-        [Range(0f, 0.3f)] public float rotationSmoothTime = 0.08f;
+        public float airAcceleration = 13.5f;
+        [Range(0f, 0.3f)] public float rotationSmoothTime = 0.107f;
 
         [Header("Jump")]
         public float jumpHeight = 1.5f;
@@ -30,8 +30,15 @@ namespace RatGame
         public float groundedRadius = 0.2f;
 
         [Header("Gripping a heavy object [A-5]")]
-        [Tooltip("Push/pull speed. Slower than walking; no jumping while gripping")]
-        public float heavyMoveSpeed = 1.8f;
+        [Tooltip("Push speed. Slower than walking; no jumping while gripping")]
+        public float heavyMoveSpeed = 1.35f;
+        [Tooltip("Pull speed, steady while pulling. Slower than pushing: pulling something heavy backwards is hard")]
+        public float heavyPullSpeed = 0.45f;
+
+        [Header("Walk animation")]
+        [Tooltip("How far the walk clip travels per second at full size (Starter Assets: 2, its Speed value for walking). " +
+                 "The walk plays at moveSpeed / (this x rat scale), so the feet stay planted")]
+        public float walkClipSpeed = 2f;
 
         [Header("Bumping loose props")]
         public float pushPower = 2.5f;
@@ -51,6 +58,9 @@ namespace RatGame
         /// <summary>Non-zero while gripping a heavy object: the only axis the rat may move along (toward = push, away = pull).</summary>
         public Vector3 GripAxis { get; set; }
         public bool GrippingHeavy => GripAxis != Vector3.zero;
+
+        /// <summary>While gripping a heavy object: 1 when pushing, -1 when pulling, 0 when not moving it (no input or no room).</summary>
+        public float HeavyIntent { get; private set; }
 
         CharacterController _cc;
         RatInput _input;
@@ -97,6 +107,7 @@ namespace RatGame
         public void BeginExternalControl(bool groundedAnim = true)
         {
             ExternalControl = true;
+            HeavyIntent = 0f;
             _externalGroundedAnim = groundedAnim;
             _cc.enabled = false;
             _horizontalVelocity = Vector3.zero;
@@ -167,14 +178,17 @@ namespace RatGame
             if (wish.sqrMagnitude > 1f) wish.Normalize();
 
             float speed = moveSpeed;
+            HeavyIntent = 0f;
             if (GrippingHeavy)
             {
                 // Only the facing axis counts: toward the object pushes, away pulls.
                 wish = GripAxis * Mathf.Clamp(Vector3.Dot(wish, GripAxis), -1f, 1f);
-                speed = heavyMoveSpeed;
+                bool pulling = Vector3.Dot(wish, GripAxis) < 0f;
+                speed = pulling ? heavyPullSpeed : heavyMoveSpeed;
                 // Push or pull only as far as the space around the object allows.
                 if (_grip != null && wish.sqrMagnitude > 0.01f && !_grip.HeavyCanMove(wish * speed * Time.deltaTime))
                     wish = Vector3.zero;
+                if (wish.sqrMagnitude > 0.01f) HeavyIntent = pulling ? -1f : 1f;
             }
             bool hasInput = wish.sqrMagnitude > 0.01f;
 
@@ -203,13 +217,16 @@ namespace RatGame
         {
             if (!_animator) return;
 
-            // Starter Assets blend tree: 0 = idle, 2 = walk, ~5.3 = run. We only walk, so scale to the walk value.
+            // Starter Assets blend tree: 0 = idle, 2 = walk, 6 = run. We only walk, so scale to the walk value.
             float speedFraction = moveSpeed > 0f ? _horizontalVelocity.magnitude / moveSpeed : 0f;
             _animBlend = Mathf.Lerp(_animBlend, speedFraction * 2f, Time.deltaTime * 12f);
             if (_animBlend < 0.01f) _animBlend = 0f;
 
+            // The blend travels (blend x rat scale) units/s at MotionSpeed 1, so this one rate keeps the feet planted at
+            // any speed up to moveSpeed (about 3.6x for the rat). Standing still, the idle breathes at its own pace.
+            float walkRate = moveSpeed / Mathf.Max(0.01f, walkClipSpeed * transform.lossyScale.y);
             _animator.SetFloat(AnimSpeed, _animBlend);
-            _animator.SetFloat(AnimMotionSpeed, 1f);
+            _animator.SetFloat(AnimMotionSpeed, Mathf.Lerp(1f, walkRate, Mathf.Clamp01(_animBlend * 2f)));
             _animator.SetBool(AnimGrounded, Grounded);
 
             if (Grounded)
