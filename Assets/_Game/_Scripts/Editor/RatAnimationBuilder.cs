@@ -210,8 +210,10 @@ namespace RatGame.EditorTools
 
         static AnimatorController BuildController()
         {
+            string guid = AssetDatabase.AssetPathToGUID(ControllerPath);
             AssetDatabase.DeleteAsset(ControllerPath);
             AssetDatabase.CopyAsset(StarterControllerPath, ControllerPath);
+            KeepGuid(ControllerPath, guid);
             var ac = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
 
             ac.AddParameter("Mode", AnimatorControllerParameterType.Int);
@@ -227,9 +229,24 @@ namespace RatGame.EditorTools
             BuildBaseLayer(ac);
             BuildCarryLayer(ac);
 
+            // Hand IK (RatAnimation.OnAnimatorIK) runs on the base layer and on the carry layer, which owns the arms.
+            var layers = ac.layers;
+            foreach (var i in new[] { 0, layers.Length - 1 }) layers[i].iKPass = true;
+            ac.layers = layers;
+
             EditorUtility.SetDirty(ac);
             AssetDatabase.SaveAssets();
             return ac;
+        }
+
+        /// <summary>A rebuilt asset keeps the ID of the one it replaces, so the prefab and anything else that uses it stay linked.</summary>
+        static void KeepGuid(string path, string oldGuid)
+        {
+            string newGuid = AssetDatabase.AssetPathToGUID(path);
+            if (string.IsNullOrEmpty(oldGuid) || newGuid == oldGuid) return;
+            string meta = path + ".meta";
+            File.WriteAllText(meta, File.ReadAllText(meta).Replace(newGuid, oldGuid));
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
         }
 
         static AnimatorControllerParameter Float(string name, float value) =>
@@ -372,7 +389,7 @@ namespace RatGame.EditorTools
         static AnimatorStateTransition ModeEntry(AnimatorStateMachine sm, int mode, AnimatorState target, float offset)
         {
             var t = sm.AddAnyStateTransition(target);
-            Setup(t, 0.15f);
+            Setup(t, 0.22f);
             t.offset = offset;
             t.AddCondition(AnimatorConditionMode.Equals, mode, "Mode");
             t.AddCondition(AnimatorConditionMode.If, 0, "ModeChanged");

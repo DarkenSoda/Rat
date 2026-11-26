@@ -153,7 +153,7 @@ All interaction uses hold LMB. When several things are in reach, the rat grips t
 ### Heavy objects
 
 - Hold LMB to grab, then WASD to push or pull depending on facing and movement direction.
-- Moving toward the object pushes it, away pulls it, limited to the axis the rat faces. Slower than walking, and no jumping while gripping **[A-5]**.
+- The rat can grab any side. Moving toward the object pushes it, away pulls it, along the line of the grabbed side, as far as the space allows: it stops when the object or the rat would hit something. Slower than walking, and no jumping while gripping.
 - Bumping a heavy object without gripping it does not move it.
 - Some must be moved, or pushed off an edge, to open a path. A hard landing is noise.
 
@@ -205,7 +205,7 @@ The homeowner is never seen. They exist as footsteps, a shadow and the light swi
 | Phase | Length | What happens |
 |---|---|---|
 | 1. Asleep | - | Listening for noise |
-| 2. Warning | about 4 s | Footsteps approach. The homeowner's shadow appears on the back wall **behind wherever the rat is**, so it is always in view |
+| 2. Warning | about 4 s | Footsteps approach. The homeowner's shadow appears on the back wall **behind wherever the rat is**, so it is always in view. While the rat is hidden the shadow holds still; it follows again when the rat is exposed |
 | 3. Lights on | about 3 s | Kitchen lights on, faint shadows become strong, the eye appears, exposure counts |
 | 4. Leaving | about 2 s | Lights off, homeowner walks away. Back to phase 1 |
 
@@ -304,8 +304,8 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Move speed | 4 units/s | Set on Day 1, play-tested 2026-11-25 |
 | Jump height | 1.5 units | Set on Day 1, play-tested 2026-11-25 |
 | Jump distance | about 2.5 units (level gaps are at most 1.5) | Set on Day 1, play-tested 2026-11-25 |
-| Heavy object speed | slower than walking | [A-5] |
-| Camera zoom range and damping | to be found in prototype | Behavior confirmed, values not |
+| Heavy object speed | 1.8 units/s (walking is 4) | Confirmed rule, value set on Day 1 |
+| Camera distance | about 10.5 units at the front, 8.5 when the rat is deepest | Chosen 2026-11-26 (was 22 / 18); not play-tested by people yet |
 | Rat height | 1 unit | Confirmed starting value, may change with the models |
 | Countertop height | about 6 rats | Confirmed starting value, may change with the models |
 | Ceiling light angle | 50 degrees down, from the front right (shadows fall back and left) | Set on Day 2, not play-tested by people yet |
@@ -322,7 +322,7 @@ A-2, A-3, A-4, A-7, A-9, A-11 and A-12 were confirmed as written on 2026-11-25. 
 | A-2 | **Confirmed.** Exposure counts only while the kitchen lights are on. Fridge, door and ambient light never expose the rat. The rat can hide while carrying or climbing |
 | A-3 | **Confirmed.** 3 body points (head, chest, feet). Hidden when at least 2 are blocked |
 | A-4 | **Confirmed.** The hiding pose plays when standing still in shadow during a visit. Moving breaks it |
-| A-5 | Gripping a heavy object: slower, no jump, only along the facing axis (toward = push, away = pull) |
+| A-5 | **Confirmed 2026-11-26, changed.** Gripping a heavy object: slower, no jump; grab any side and move along that side's line (toward = push, away = pull) as far as the space allows |
 | A-6 | Releasing LMB puts a light object down in front of the rat. No throwing |
 | A-7 | **Confirmed.** The rat's footsteps, jumps and landings never count as noise |
 | A-8 | Cheese that leaves the playable area returns to its start position |

@@ -26,6 +26,14 @@ namespace RatGame
         [Tooltip("Rat feet are this far below the lip or the top while hanging")]
         public float hangDrop = 0.95f;
         public float snapSpeed = 10f;
+
+        [Header("Hanging from an edge")]
+        [Tooltip("Rat feet are this far below the lip while hanging; with the hang clip the hands then reach the lip")]
+        public float edgeHangDrop = 1.12f;
+        [Tooltip("Distance between the rat and the face below the lip while hanging")]
+        public float edgeHoldDistance = 0.16f;
+        [Tooltip("Half the distance between the hands on the lip")]
+        public float edgeHandSpacing = 0.11f;
         public float pullUpTime = 0.5f;
         public float pullUpArc = 0.25f;
 
@@ -109,7 +117,7 @@ namespace RatGame
             CurrentMode = Mode.Edge;
             _lateral = SidewaysCoordinate(edge, transform.position);
             ClampLateral(edge);
-            _y = edge.lipY - hangDrop;
+            _y = edge.lipY - edgeHangDrop;
             return true;
         }
 
@@ -178,7 +186,7 @@ namespace RatGame
                 return;
             }
 
-            ApplyPose(e, _lateral, e.lipY - hangDrop, holdDistance);
+            ApplyPose(e, _lateral, e.lipY - edgeHangDrop, edgeHoldDistance);
         }
 
         void BeginPullUp(ClimbZone zone, float topY, float depth)
@@ -232,6 +240,21 @@ namespace RatGame
             _edge = null;
             _cooldownUntil = Time.time + regripCooldown;
             _rat.EndExternalControl(horizontalVelocity, verticalVelocity);
+        }
+
+        /// <summary>Where a hand grips the lip while hanging (side -1 = left, 1 = right). False when not on an edge.</summary>
+        public bool TryGetEdgeHandPoint(int side, out Vector3 point)
+        {
+            point = default;
+            if (CurrentMode != Mode.Edge || _edge == null) return false;
+            Vector3 f = _edge.Forward;
+            Vector3 right = Vector3.Cross(Vector3.up, f);
+            float plane = _edge.FacePlaneCoordinate;
+            Vector3 lip = _edge.FacesDepthAxis
+                ? new Vector3(transform.position.x, _edge.lipY, plane)
+                : new Vector3(plane, _edge.lipY, transform.position.z);
+            point = lip + right * (side * edgeHandSpacing) + f * 0.03f; // fingers just over the top
+            return true;
         }
 
         // ---- geometry helpers ---------------------------------------------------------------------------

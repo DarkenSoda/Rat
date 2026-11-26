@@ -19,6 +19,10 @@ namespace RatGame
         public float minX = -28f;
         public float maxX = 36f;
         public float followSmoothTime = 0.4f;
+        [Tooltip("Silhouette height on the wall. Sized so the head stays in view at the close camera")]
+        public float height = 5.4f;
+        [Tooltip("The silhouette's feet sit this far below the rat, so it is cast at the rat's level on the wall")]
+        public float feetBelowRat = 1.6f;
         [Tooltip("Furniture tall enough to cover the silhouette (min X, max X). It stands beside these instead of behind them")]
         public Vector2[] tallFurniture = { new Vector2(25.5f, 30.5f) };
 
@@ -36,7 +40,8 @@ namespace RatGame
         Material _material;
         Vector3 _restPosition;
         Vector3 _fullScale;
-        float _x, _xVelocity;
+        float _x, _xVelocity, _feetY;
+        RatExposure _ratExposure;
         bool _shown;
 
         void Awake()
@@ -44,7 +49,8 @@ namespace RatGame
             _renderer = GetComponent<MeshRenderer>();
             _material = _renderer.material;
             _restPosition = transform.position;
-            _fullScale = transform.localScale;
+            float aspect = transform.localScale.x / Mathf.Max(0.01f, transform.localScale.y);
+            _fullScale = new Vector3(height * aspect, height, transform.localScale.z);
             _renderer.enabled = false;
         }
 
@@ -64,14 +70,26 @@ namespace RatGame
                 return;
             }
 
+            if (_ratExposure == null) _ratExposure = rat.GetComponent<RatExposure>();
             float wantedX = VisibleX(rat.position.x);
+            float wantedFeet = Mathf.Max(0f, rat.position.y - feetBelowRat);
             if (!_shown)
             {
                 _x = wantedX;
+                _feetY = wantedFeet;
                 _xVelocity = 0f;
                 _shown = true;
             }
-            _x = Mathf.SmoothDamp(_x, wantedX, ref _xVelocity, followSmoothTime);
+            else if (_ratExposure != null && _ratExposure.Hidden)
+            {
+                // The homeowner does not track a hidden rat: the silhouette holds still until it is exposed again.
+                _xVelocity = 0f;
+            }
+            else
+            {
+                _x = Mathf.SmoothDamp(_x, wantedX, ref _xVelocity, followSmoothTime);
+                _feetY = Mathf.MoveTowards(_feetY, wantedFeet, 6f * Time.deltaTime);
+            }
 
             float t = owner.PhaseProgress;
             float alpha = 1f, scale = 1f, slide = 0f;
@@ -95,7 +113,7 @@ namespace RatGame
 
             // Scale from the floor up, so the feet stay put.
             transform.localScale = new Vector3(_fullScale.x * scale, _fullScale.y * scale, _fullScale.z);
-            transform.position = new Vector3(_x + slide, _restPosition.y * scale + bob, _restPosition.z);
+            transform.position = new Vector3(_x + slide, _feetY + _fullScale.y * 0.5f * scale + bob, _restPosition.z);
 
             Color c = _material.GetColor(BaseColor);
             c.a = alpha * maxAlpha;

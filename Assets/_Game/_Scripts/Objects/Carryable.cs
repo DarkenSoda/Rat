@@ -15,6 +15,10 @@ namespace RatGame
         /// <summary>Distance from the object's pivot down to its lowest point while carried upright.</summary>
         public float BottomOffset { get; private set; }
 
+        /// <summary>The object's shape in its own space (scale included): centre offset and half size.</summary>
+        public Vector3 LocalCenter { get; private set; }
+        public Vector3 HalfSize { get; private set; } = Vector3.one * 0.25f;
+
         /// <summary>Cheese never makes noise. Other props decide by impact speed (see <see cref="NoiseMaker"/>).</summary>
         public virtual bool IsSilent => false;
 
@@ -24,6 +28,15 @@ namespace RatGame
         {
             Body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
+
+            var filter = GetComponentInChildren<MeshFilter>();
+            if (filter != null && filter.sharedMesh != null)
+            {
+                Bounds b = filter.sharedMesh.bounds;
+                Vector3 s = filter.transform.lossyScale;
+                LocalCenter = Vector3.Scale(b.center, s);
+                HalfSize = Vector3.Scale(b.extents, s);
+            }
         }
 
         public void BeginCarry(float yaw)
