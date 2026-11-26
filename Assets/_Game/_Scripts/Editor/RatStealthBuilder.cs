@@ -78,6 +78,7 @@ namespace RatGame.EditorTools
             bool changed = false;
             if (root.GetComponent<RatExposure>() == null) { root.AddComponent<RatExposure>(); changed = true; }
             if (root.GetComponent<RatHidePose>() == null) { root.AddComponent<RatHidePose>(); changed = true; }
+            changed |= RatAnimationBuilder.ApplyToRat(root);
             if (changed) PrefabUtility.SaveAsPrefabAsset(root, RatSceneBuilder.RatPrefabPath);
             PrefabUtility.UnloadPrefabContents(root);
         }

@@ -24,6 +24,14 @@ Last updated: **2026-11-25**. Update this file at the end of each jam day.
 
 Not done on Day 2: playtests by people, a Windows build, any audio (the events are there: `NoiseSystem.LoudImpact`, `Homeowner.PhaseChanged`, `GameRun.StateChanged`).
 
+**Rat animation** (2026-11-26)
+
+- 17 Mixamo clips in `Assets/_Game/Art/Animation/Rat`, set up and wired into `RatAnimator.controller` by `Rat / Build Rat Animator`
+- Pick up, carry and put down play on the upper body over the normal walk and jump, as the design suggests, so Mixamo's carry-walk clip was not needed
+- Pushing, pulling and climbing play as fast as the rat moves and hold still when it stops. The pull-up and push-start clips are cut to their main second
+- The body is still the Starter Assets robot; the final rat needs a Humanoid rig to use these clips
+- Checked in Play mode with a close-up camera; not play-tested by people
+
 ### Working on the scene
 
 - `Rat / Add Stealth and UI` adds or refreshes Day 2 in the open scene and keeps hand edits outside the `Stealth`, `UI` and `EventSystem` roots. Anything edited inside those three is rebuilt.
@@ -49,7 +57,7 @@ Inspected on 2026-11-24.
 | Build modules | Windows, Web, Android |
 | Scenes | Only `Assets/_Game/Scenes/SampleScene.unity`: camera, light, volume |
 | Game folders | Art, Audio, Prefabs and ScriptableObjects exist and are empty |
-| Models, animations, game audio | None |
+| Models, animations, game audio | None (inspected 2026-11-24; rat clips added 2026-11-26) |
 | Game scripts | None |
 | Input | `InputSystem_Actions.inputactions`, default actions |
 | Tags and layers | Unity defaults |
@@ -82,7 +90,7 @@ Editor tools in `Assets/External Assets`: HueFolders, IntuitiveAudioAdjust, Code
 | 4 | URP shadow distance is 50 units, measured from the camera | Distant shadows may disappear when the camera is far back or if the kitchen grows | Check in greybox, and again after any size change |
 | 5 | Exposure must be continuous, with 3 s of light and a 2 s limit | Being caught may be rare | See the balance note in [section 10](GAME_DESIGN.md#10-stealth-and-hiding-mechanics) |
 | 6 | Faint shadows must be readable in the dark, match the strong ones, and not be confused with shadows from the door and refrigerator light | Players may hide in the wrong place | One light for both strengths; test early in greybox |
-| 7 | Every model, clip and sound is made by the team in 3 days | Largest schedule risk | Placeholder rat, greybox first, P0 clips first |
+| 7 | Every model and sound is made by the team in 3 days; rat clips may come from Mixamo | Largest schedule risk | Placeholder rat, greybox first, P0 clips first |
 | 8 | Climbing is the hardest system to make reliable | Could block the level | Prototype on Day 1; marked edges only |
 | 9 | Loose physics props can behave unpredictably | Unfair noise | Tune the threshold; place risky props on purpose |
 | 10 | Carrying blocks climbing | A cheese without a carry-safe way home makes the level unwinnable | Check each cheese route in greybox |

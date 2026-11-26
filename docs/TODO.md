@@ -95,11 +95,11 @@ Done when: a tester can say why they were caught or safe.
 
 Done when: all 5 cheese can be returned inside the run time by someone who knows the level.
 
-## Art and animation (made by the team)
+## Art and animation (made by the team; rat clips may come from Mixamo)
 
 - [ ] **P0** Rat model and humanoid rig
-- [ ] **P0** Clips: idle, walk, jump, fall, land, carry, climb
-- [ ] **P1** Clips: push, pull, edge movement, pull up, jump off backwards, hiding, intro
+- [x] **P0** Clips: idle, walk, jump, fall, land, carry, climb. Idle to land are Starter Assets, the rest Mixamo (`Rat / Build Rat Animator`)
+- [x] **P1** Clips: push, pull, edge movement, pull up, jump off backwards, hiding, intro. Intro clips are imported but play nowhere until the intro sequence exists
 - [ ] **P1** Kitchen set, cheese, terrier, homeowner silhouette
 - [ ] **P1** Night lighting (door, refrigerator) and kitchen-light look
 - [ ] **P2** Extra decoration and set dressing
