@@ -54,6 +54,7 @@ namespace RatGame
 
         CharacterController _cc;
         RatInput _input;
+        RatGrip _grip;
         Animator _animator;
         Vector3 _horizontalVelocity;
         float _verticalVelocity;
@@ -73,6 +74,7 @@ namespace RatGame
         {
             _cc = GetComponent<CharacterController>();
             _input = GetComponent<RatInput>();
+            _grip = GetComponent<RatGrip>();
             _animator = GetComponent<Animator>();
         }
 
@@ -170,6 +172,9 @@ namespace RatGame
                 // Only the facing axis counts: toward the object pushes, away pulls.
                 wish = GripAxis * Mathf.Clamp(Vector3.Dot(wish, GripAxis), -1f, 1f);
                 speed = heavyMoveSpeed;
+                // Push or pull only as far as the space around the object allows.
+                if (_grip != null && wish.sqrMagnitude > 0.01f && !_grip.HeavyCanMove(wish * speed * Time.deltaTime))
+                    wish = Vector3.zero;
             }
             bool hasInput = wish.sqrMagnitude > 0.01f;
 

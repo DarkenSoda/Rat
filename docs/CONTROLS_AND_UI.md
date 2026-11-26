@@ -9,7 +9,7 @@ Keyboard and mouse. Rules behind these inputs are in [GAME_DESIGN.md](GAME_DESIG
 | **W** | Move deeper, away from the camera | Push or pull, depending on facing | Climb up, pull up at the top |
 | **S** | Move closer to the camera | Push or pull, depending on facing | Climb down |
 | **A / D** | Move left / right | Push or pull, depending on facing | Move along the edge |
-| **Space** | Jump | Nothing (A-5) | Jump off backwards |
+| **Space** | Jump | Nothing | Jump off backwards |
 | **Hold LMB** | Grip what the rat faces (A-10) | Keep holding | Keep holding |
 | **Release LMB** | Put down what is carried | Let go | Let go and fall |
 

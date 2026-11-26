@@ -5,7 +5,8 @@ namespace RatGame
     /// <summary>
     /// Hold left mouse to grip, release to let go (no toggle).
     /// Priority when several things are in reach: light objects first, then marked edges and surfaces (empty hands only).
-    /// Heavy objects: grab from the ground, then push (toward) or pull (away) along the facing axis, slower, no jump [A-5].
+    /// Heavy objects: grab any side from the ground, then push (toward) or pull (away) along that side's line, slower,
+    /// no jump. The object keeps its distance to the rat and both stop when the object would hit something.
     /// </summary>
     [RequireComponent(typeof(RatController), typeof(RatInput), typeof(RatClimb))]
     public class RatGrip : MonoBehaviour
@@ -22,15 +23,33 @@ namespace RatGame
         [Header("Hold anchor, used when it has to be created")]
         public Vector3 anchorOffset = new Vector3(0f, 0.5f, 0.75f);
 
+        [Header("Carrying between the hands")]
+        [Tooltip("Height of the carried object's centre above the feet")]
+        public float carryHeight = 0.5f;
+        [Tooltip("Gap between the rat's chest and the near side of the carried object")]
+        public float carryReach = 0.14f;
+
         public Carryable Held { get; private set; }
         public HeavyObject HeavyGripped { get; private set; }
 
         [Tooltip("The heavy object lets go if the gap to the rat grows past this")]
         public float heavyMaxGap = 2.6f;
+        [Tooltip("Space kept free in front of a moving heavy object")]
+        public float heavySkin = 0.03f;
+        [Tooltip("Falling faster than this lets go: the object was pushed off an edge")]
+        public float heavyFallSpeed = 1.5f;
+        [Tooltip("Gap between the rat's body and a gripped heavy object; the rat steps in to it after grabbing")]
+        public float heavyContactGap = 0.04f;
+        [Tooltip("Speed of that step in (units/s)")]
+        public float heavyStepInSpeed = 3f;
 
         RatController _rat;
         RatInput _input;
         RatClimb _climb;
+        CharacterController _cc;
+        Collider[] _heavyColliders;
+        Vector3 _heavyOffset;
+        float _stepIn;
         readonly Collider[] _hits = new Collider[16];
 
         void Awake()
@@ -38,6 +57,7 @@ namespace RatGame
             _rat = GetComponent<RatController>();
             _input = GetComponent<RatInput>();
             _climb = GetComponent<RatClimb>();
+            _cc = GetComponent<CharacterController>();
 
             if (holdAnchor == null)
             {
@@ -64,7 +84,9 @@ namespace RatGame
             {
                 Vector3 gap = HeavyGripped.transform.position - transform.position;
                 gap.y = 0f;
-                if (!_rat.Grounded || gap.magnitude > heavyMaxGap) ReleaseHeavy();
+                bool falling = HeavyGripped.Body.linearVelocity.y < -heavyFallSpeed;
+                if (!_rat.Grounded || falling || gap.magnitude > heavyMaxGap) { ReleaseHeavy(); return; }
+                StepInToHeavy();
                 return;
             }
 
@@ -76,16 +98,38 @@ namespace RatGame
         void FixedUpdate()
         {
             if (HeavyGripped == null) return;
-            // The object follows the rat along the axis, so pushing and pulling keep the same gap.
-            Vector3 v = _rat.HorizontalVelocity;
+
+            // The object keeps the gap it had when grabbed, so it moves exactly as far as the rat does. The rat walks
+            // freely (it ignores the object it holds); HeavyCanMove stops it before the object would hit something.
             var body = HeavyGripped.Body;
+            Vector3 target = transform.position + _rat.GripAxis * _stepIn + _heavyOffset;
+            Vector3 step = Vector3.Project(target - body.position, _rat.GripAxis);
+            Vector3 v = step / Time.fixedDeltaTime;
+            v = Vector3.ClampMagnitude(v, _rat.heavyMoveSpeed * 2f);
             body.linearVelocity = new Vector3(v.x, body.linearVelocity.y, v.z);
+        }
+
+        /// <summary>True when the gripped object has room to move by this step (world units, horizontal).</summary>
+        public bool HeavyCanMove(Vector3 step)
+        {
+            if (HeavyGripped == null || step.sqrMagnitude < 1e-8f) return true;
+            float distance = step.magnitude + heavySkin;
+            foreach (var hit in HeavyGripped.Body.SweepTestAll(step.normalized, distance, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.IsChildOf(transform)) continue; // the rat itself
+                if (hit.normal.y > 0.7f) continue;                          // the floor it slides on
+                return false;
+            }
+            return true;
         }
 
         void LateUpdate()
         {
             if (Held == null) return;
-            Held.transform.SetPositionAndRotation(holdAnchor.position, Quaternion.Euler(0f, transform.eulerAngles.y, 0f));
+            // Centred between the hands: its near side just in front of the chest, whatever its size.
+            Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Vector3 centre = transform.position + Vector3.up * carryHeight + transform.forward * (carryReach + Held.HalfSize.z);
+            Held.transform.SetPositionAndRotation(centre - yaw * Held.LocalCenter, yaw);
         }
 
         bool TryPickUp()
@@ -138,14 +182,26 @@ namespace RatGame
             }
             if (best == null) return false;
 
-            // Lock to the nearest of the four axes the rat is facing.
-            Vector3 f = transform.forward;
-            Vector3 axis = Mathf.Abs(f.x) > Mathf.Abs(f.z) ? new Vector3(Mathf.Sign(f.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(f.z));
+            // The side the rat stands on decides the line: toward the object pushes, away pulls.
+            Vector3 fromObject = transform.position - best.transform.position;
+            Vector3 side = Mathf.Abs(fromObject.x) > Mathf.Abs(fromObject.z)
+                ? new Vector3(Mathf.Sign(fromObject.x), 0f, 0f)
+                : new Vector3(0f, 0f, Mathf.Sign(fromObject.z));
+            Vector3 axis = -side;
             transform.rotation = Quaternion.LookRotation(axis);
 
             HeavyGripped = best;
             best.IsGripped = true;
             _rat.GripAxis = axis;
+            _heavyColliders = best.GetComponentsInChildren<Collider>();
+            SetIgnoreHeavy(true);
+
+            // The rat may grab from arm's length: it steps in until its body is against the object, hands on the face.
+            Vector3 face = best.GetComponent<Collider>() is Collider box ? box.ClosestPoint(transform.position + Vector3.up * 0.5f) : best.Body.position;
+            float toFace = Vector3.Dot(face - transform.position, axis);
+            _stepIn = Mathf.Max(0f, toFace - (_cc != null ? _cc.radius * transform.lossyScale.x : 0.22f) - heavyContactGap);
+            _heavyOffset = best.Body.position - (transform.position + axis * _stepIn);
+            _heavyOffset.y = 0f;
             return true;
         }
 
@@ -154,8 +210,25 @@ namespace RatGame
             var body = HeavyGripped.Body;
             body.linearVelocity = new Vector3(0f, body.linearVelocity.y, 0f);
             HeavyGripped.IsGripped = false;
+            SetIgnoreHeavy(false);
             HeavyGripped = null;
             _rat.GripAxis = Vector3.zero;
+        }
+
+        void StepInToHeavy()
+        {
+            if (_stepIn <= 0f || _cc == null || !_cc.enabled) return;
+            float step = Mathf.Min(_stepIn, heavyStepInSpeed * Time.deltaTime);
+            _cc.Move(_rat.GripAxis * step);
+            _stepIn -= step;
+        }
+
+        /// <summary>The rat walks through the object it holds; the object's own movement keeps them apart.</summary>
+        void SetIgnoreHeavy(bool ignore)
+        {
+            if (_cc == null || _heavyColliders == null) return;
+            foreach (var c in _heavyColliders)
+                if (c != null && !c.isTrigger) Physics.IgnoreCollision(_cc, c, ignore);
         }
 
         /// <summary>Let go of the carried object in front of the rat. Silent: it is set down on the surface below.</summary>
@@ -164,7 +237,7 @@ namespace RatGame
             var item = Held;
             Held = null;
 
-            Vector3 p = holdAnchor.position;
+            Vector3 p = item.transform.position;
             if (_rat.Grounded && Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore)
                 && hit.collider.transform.root != transform.root)
             {

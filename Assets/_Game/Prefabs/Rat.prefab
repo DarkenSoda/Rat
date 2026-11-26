@@ -192,6 +192,9 @@ MonoBehaviour:
   holdDistance: 0.35
   hangDrop: 0.95
   snapSpeed: 10
+  edgeHangDrop: 1.12
+  edgeHoldDistance: 0.16
+  edgeHandSpacing: 0.11
   pullUpTime: 0.5
   pullUpArc: 0.25
   jumpOffSpeed: 3.5
@@ -214,7 +217,13 @@ MonoBehaviour:
   reachHeight: 0.5
   minFacingDot: 0.2
   anchorOffset: {x: 0, y: 0.5, z: 0.75}
+  carryHeight: 0.5
+  carryReach: 0.14
   heavyMaxGap: 2.6
+  heavySkin: 0.03
+  heavyFallSpeed: 1.5
+  heavyContactGap: 0.04
+  heavyStepInSpeed: 3
 --- !u!114 &7813091925056748196
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -269,3 +278,7 @@ MonoBehaviour:
   fullRateHeavySpeed: 1.8
   paramSmoothing: 12
   carryLayerFadeSpeed: 6
+  ikBlendSpeed: 8
+  handSpread: 0.13
+  sideGripReach: 0.42
+  pushHandHeight: 0.55

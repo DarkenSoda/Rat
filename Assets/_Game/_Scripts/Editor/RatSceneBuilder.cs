@@ -320,7 +320,7 @@ namespace RatGame.EditorTools
             target.transform.position = rat.position + Vector3.up * 1.5f;
 
             var vcam = new GameObject("RatCamera");
-            vcam.transform.position = target.transform.position + new Vector3(0f, 2f, -22f);
+            vcam.transform.position = target.transform.position + new Vector3(0f, 1.2f, -10.5f);
             vcam.transform.rotation = Quaternion.Euler(6f, 0f, 0f);
 
             var cm = vcam.AddComponent<CinemachineCamera>();
@@ -332,7 +332,7 @@ namespace RatGame.EditorTools
             cm.Lens = lens;
 
             var follow = vcam.AddComponent<CinemachineFollow>();
-            follow.FollowOffset = new Vector3(0f, 2f, -22f);
+            follow.FollowOffset = new Vector3(0f, 1.2f, -10.5f);
             var tracker = follow.TrackerSettings;
             tracker.BindingMode = Unity.Cinemachine.TargetTracking.BindingMode.WorldSpace;
             tracker.PositionDamping = new Vector3(0.6f, 0.8f, 1.0f);

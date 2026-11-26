@@ -32,6 +32,14 @@ Not done on Day 2: playtests by people, a Windows build, any audio (the events a
 - The body is still the Starter Assets robot; the final rat needs a Humanoid rig to use these clips
 - Checked in Play mode with a close-up camera; not play-tested by people
 
+**Feel pass** (2026-11-26)
+
+- Heavy objects: grab any side, push and pull along that side's line until something blocks the object. The old grip stalled because the object copied the rat's speed while the rat was blocked by the object
+- Hand IK: hands on the lip when hanging, on the face of a pushed object, around a carried object; carried objects sit centred in front of the chest
+- Hanging: the body is 0.16 from the face and low enough for straight arms (`RatClimb` edge settings)
+- Camera at about 10 units instead of 22; the homeowner silhouette is smaller, cast at the rat's level and holds still while the rat is hidden
+- Scene hand edits made in the Editor on 2026-11-26 (rat climb distance 0.2, table edge zone) were kept as they are
+
 ### Working on the scene
 
 - `Rat / Add Stealth and UI` adds or refreshes Day 2 in the open scene and keeps hand edits outside the `Stealth`, `UI` and `EventSystem` roots. Anything edited inside those three is rebuilt.
