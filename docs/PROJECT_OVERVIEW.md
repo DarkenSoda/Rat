@@ -32,7 +32,7 @@ Anything that does not serve these goals is outside the jam scope. The list of e
 - Code uses plain Unity components. The earlier Command, EventBus and VContainer code was removed on purpose.
 - UniTask, LitMotion, Alchemy and UniText are installed and optional. No other packages are to be added without a clear reason.
 - Platform: Windows first, web as a stretch goal. Keyboard and mouse.
-- All art, animation and audio is made by the team.
+- All art and audio is made by the team. Rat animation clips may come from Mixamo.
 
 ## Repository layout
 

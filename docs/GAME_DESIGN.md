@@ -263,12 +263,12 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 
 ## 16. Required assets and Unity tools
 
-All models, rigs, animations, textures and audio are **made by the team**.
+All models, rigs, textures and audio are **made by the team**. Rat animation clips may come from **Mixamo** (decided 2026-11-26).
 
 | Asset | Notes |
 |---|---|
 | Rat model and rig | Humanoid rig is recommended so it fits the Starter Assets animator |
-| Rat animations | See [section 5](#animation-list) |
+| Rat animations | See [section 5](#animation-list). Mixamo clips allowed |
 | Kitchen set | See [section 7](#contents) |
 | Cheese, terrier | Cheese must be readable from a distance in the dark |
 | Homeowner shadow | A silhouette only, no character model |
