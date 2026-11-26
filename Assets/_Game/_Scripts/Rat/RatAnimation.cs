@@ -35,8 +35,6 @@ namespace RatGame
         public float ikBlendSpeed = 8f;
         [Tooltip("Half the distance between the hands on a pushed object or a wide carried one")]
         public float handSpread = 0.13f;
-        [Tooltip("Carried objects up to twice this wide are held by their sides, between the hands")]
-        public float sideGripReach = 0.42f;
         [Tooltip("Height of the hands on a pushed object, above the feet")]
         public float pushHandHeight = 0.55f;
 
@@ -171,30 +169,41 @@ namespace RatGame
             return true;
         }
 
+        /// <summary>
+        /// Each hand goes to the point of the carried object nearest to where the carry clip already holds it. That point
+        /// is always within reach and moves smoothly, so the arms never stretch for an unreachable side or flip.
+        /// The object's pose is computed for this frame, not read from its transform, which only moves after animation.
+        /// </summary>
         bool TryCarryHands(out Vector3 left, out Vector3 right)
         {
             left = right = default;
             var item = _grip.Held;
             if (item == null) return false;
 
-            // Objects the arms can span are held by their sides, between the hands (towards the near end, within reach);
-            // wider ones by the lower part of the near face.
-            Transform t = item.transform;
-            Vector3 c = item.LocalCenter, h = item.HalfSize;
-            Vector3 leftLocal, rightLocal;
-            if (h.x <= sideGripReach)
-            {
-                leftLocal = c + new Vector3(-h.x, 0f, -h.z * 0.5f);
-                rightLocal = c + new Vector3(h.x, 0f, -h.z * 0.5f);
-            }
-            else
-            {
-                leftLocal = c + new Vector3(-handSpread, -h.y * 0.4f, -h.z);
-                rightLocal = c + new Vector3(handSpread, -h.y * 0.4f, -h.z);
-            }
-            left = t.position + t.rotation * leftLocal;
-            right = t.position + t.rotation * rightLocal;
+            _grip.GetCarryPose(item, out Vector3 position, out Quaternion rotation);
+            Vector3 centre = position + rotation * item.LocalCenter;
+            left = OnSurface(centre, rotation, item.HalfSize, _animator.GetIKPosition(AvatarIKGoal.LeftHand));
+            right = OnSurface(centre, rotation, item.HalfSize, _animator.GetIKPosition(AvatarIKGoal.RightHand));
             return true;
+        }
+
+        /// <summary>The point on the surface of a box (centre, rotation, half size) nearest to p.</summary>
+        static Vector3 OnSurface(Vector3 centre, Quaternion rotation, Vector3 half, Vector3 p)
+        {
+            Vector3 local = Quaternion.Inverse(rotation) * (p - centre);
+            Vector3 clamped = new Vector3(
+                Mathf.Clamp(local.x, -half.x, half.x),
+                Mathf.Clamp(local.y, -half.y, half.y),
+                Mathf.Clamp(local.z, -half.z, half.z));
+
+            if (clamped == local) // inside: push out through the nearest face
+            {
+                Vector3 room = half - new Vector3(Mathf.Abs(local.x), Mathf.Abs(local.y), Mathf.Abs(local.z));
+                if (room.x <= room.y && room.x <= room.z) clamped.x = Mathf.Sign(local.x) * half.x;
+                else if (room.y <= room.z) clamped.y = Mathf.Sign(local.y) * half.y;
+                else clamped.z = Mathf.Sign(local.z) * half.z;
+            }
+            return centre + rotation * clamped;
         }
 
         void SetHands(Vector3 left, Vector3 right, float weight)

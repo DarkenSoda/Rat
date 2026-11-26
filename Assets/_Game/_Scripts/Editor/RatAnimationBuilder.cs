@@ -352,7 +352,8 @@ namespace RatGame.EditorTools
             var mask = new AvatarMask();
             for (var part = AvatarMaskBodyPart.Root; part < AvatarMaskBodyPart.LastBodyPart; part++)
             {
-                bool upper = part is AvatarMaskBodyPart.Head or AvatarMaskBodyPart.LeftArm or AvatarMaskBodyPart.RightArm
+                // The torso belongs to the carry pose too: the walk's sway would otherwise swing the held arms.
+                bool upper = part is AvatarMaskBodyPart.Body or AvatarMaskBodyPart.Head or AvatarMaskBodyPart.LeftArm or AvatarMaskBodyPart.RightArm
                     or AvatarMaskBodyPart.LeftFingers or AvatarMaskBodyPart.RightFingers
                     or AvatarMaskBodyPart.LeftHandIK or AvatarMaskBodyPart.RightHandIK;
                 mask.SetHumanoidBodyPartActive(part, upper);

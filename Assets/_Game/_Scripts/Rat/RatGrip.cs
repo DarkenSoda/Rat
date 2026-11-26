@@ -126,10 +126,19 @@ namespace RatGame
         void LateUpdate()
         {
             if (Held == null) return;
-            // Centred between the hands: its near side just in front of the chest, whatever its size.
-            Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-            Vector3 centre = transform.position + Vector3.up * carryHeight + transform.forward * (carryReach + Held.HalfSize.z);
-            Held.transform.SetPositionAndRotation(centre - yaw * Held.LocalCenter, yaw);
+            GetCarryPose(Held, out Vector3 position, out Quaternion rotation);
+            Held.transform.SetPositionAndRotation(position, rotation);
+        }
+
+        /// <summary>
+        /// Where a carried object sits for the rat's current position: centred between the hands, its near side just
+        /// in front of the chest, whatever its size. Hand IK uses the same pose, so hands and object never lag apart.
+        /// </summary>
+        public void GetCarryPose(Carryable item, out Vector3 position, out Quaternion rotation)
+        {
+            rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            Vector3 centre = transform.position + Vector3.up * carryHeight + transform.forward * (carryReach + item.HalfSize.z);
+            position = centre - rotation * item.LocalCenter;
         }
 
         bool TryPickUp()
