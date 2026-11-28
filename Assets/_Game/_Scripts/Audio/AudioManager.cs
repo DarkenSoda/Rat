@@ -202,10 +202,21 @@ namespace RatGame
             return oldest;
         }
 
-        /// <summary>Random clip, never the same one twice in a row.</summary>
+        /// <summary>
+        /// Random clip, never the same one twice in a row. An alternating cue takes turns between the first and second
+        /// half of its clips, so footsteps go left, right, left instead of landing on the same foot twice.
+        /// </summary>
         AudioClip PickClip(SfxCue cue)
         {
             int count = cue.clips.Length;
+            if (cue.alternate && count >= 2)
+            {
+                int half = count / 2;
+                bool second = _lastClip.TryGetValue(cue, out int last) && last < half;
+                int alternated = second ? half + Random.Range(0, count - half) : Random.Range(0, half);
+                _lastClip[cue] = alternated;
+                return cue.clips[alternated];
+            }
             int index = Random.Range(0, count);
             if (count > 1 && _lastClip.TryGetValue(cue, out int previous) && index == previous)
                 index = (index + 1 + Random.Range(0, count - 1)) % count;

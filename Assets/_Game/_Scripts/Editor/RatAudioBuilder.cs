@@ -51,7 +51,7 @@ namespace RatGame.EditorTools
 
         static SfxCue Cue(string group, string name, string clipPattern, AudioBus bus, float volume,
             float spatial = 0f, float cooldown = 0.05f, int voices = 3, float pitchJitter = 0.04f, bool loop = false,
-            float volumeJitter = 0.05f, float minDistance = 4f, float maxDistance = 32f)
+            float volumeJitter = 0.05f, float minDistance = 4f, float maxDistance = 32f, bool alternate = false)
         {
             string folder = CueRoot + group;
             EnsureFolder(folder);
@@ -75,6 +75,7 @@ namespace RatGame.EditorTools
             cue.cooldown = cooldown;
             cue.maxVoices = voices;
             cue.loop = loop;
+            cue.alternate = alternate;
             EditorUtility.SetDirty(cue);
             return cue;
         }
@@ -127,7 +128,8 @@ namespace RatGame.EditorTools
             var rat = root.GetComponent<RatAudio>();
             if (rat == null) rat = root.AddComponent<RatAudio>();
             const string g = "Rat";
-            rat.step = Cue(g, "Step", "Rat/rat_step_*", AudioBus.Sfx, 0.32f, RatBlend, cooldown: 0.08f, voices: 3, pitchJitter: 0.08f, volumeJitter: 0.15f);
+            // Cartoon walk (heavier foot a, lighter foot b, alternating). rat_step_* is the earlier cartoon-run set, kept as a swap.
+            rat.step = Cue(g, "Step", "Rat/rat_walk_*", AudioBus.Sfx, 0.45f, RatBlend, cooldown: 0.08f, voices: 3, pitchJitter: 0.06f, volumeJitter: 0.12f, alternate: true);
             rat.jump = Cue(g, "Jump", "Rat/rat_jump_*", AudioBus.Sfx, 0.5f, RatBlend, cooldown: 0.2f, voices: 1, pitchJitter: 0.06f);
             rat.land = Cue(g, "Land", "Rat/rat_land_*", AudioBus.Sfx, 0.6f, RatBlend, cooldown: 0.15f, voices: 1);
             rat.squeak = Cue(g, "Squeak", "Rat/rat_squeak_*", AudioBus.Sfx, 0.45f, RatBlend, cooldown: 1.5f, voices: 1, pitchJitter: 0.08f);

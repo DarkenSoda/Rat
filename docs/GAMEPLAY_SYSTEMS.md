@@ -87,7 +87,7 @@ Any scene can be played straight from the Editor and still gets both.
 
 ## Audio
 
-Sounds are `SfxCue` assets (clips plus level, pitch spread, 2D/3D, cooldown and voice limit) in `Assets/_Game/Audio/Cues/`, built by `Rat / Audio / Build Audio` (`RatAudioBuilder`, the one place where levels are set). Code plays cues through `AudioManager`, never clips. The cooldown and voice limit per cue stop repeated events from stacking.
+Sounds are `SfxCue` assets (clips plus level, pitch spread, 2D/3D, cooldown and voice limit) in `Assets/_Game/Audio/Cues/`, built by `Rat / Audio / Build Audio` (`RatAudioBuilder`, the one place where levels are set). Code plays cues through `AudioManager`, never clips. The cooldown and voice limit per cue stop repeated events from stacking. A cue picks a random clip, never the same one twice in a row; with **Alternate** on it takes turns between the first and second half of its clips (the rat's steps: heavier foot, lighter foot).
 
 Audio listens to the other systems; no gameplay system calls audio, except `RatController` raising a `Footstep` event from its animation event.
 

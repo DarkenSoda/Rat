@@ -34,6 +34,8 @@ namespace RatGame
         [Tooltip("At most this many copies at once; the oldest is cut for a new one")]
         [Range(1, 16)] public int maxVoices = 3;
         public bool loop;
+        [Tooltip("Alternate between the first and second half of the clips (left foot, right foot), random within each half")]
+        public bool alternate;
 
         public bool IsEmpty => clips == null || clips.Length == 0;
     }
