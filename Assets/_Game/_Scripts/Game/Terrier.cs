@@ -29,7 +29,7 @@ namespace RatGame
             }
 
             if (!(_rat.Held is Cheese)) return;
-            if (!Contains(_rat.transform.position + Vector3.up * 0.5f)) return;
+            if (!Contains(_rat.transform.position + Vector3.up * (0.5f * RatSize.Of(_rat.transform)))) return;
 
             var cheese = (Cheese)_rat.TakeHeld();
             cheese.Deliver();

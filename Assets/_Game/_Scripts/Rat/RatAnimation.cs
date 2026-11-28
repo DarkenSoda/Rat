@@ -79,6 +79,9 @@ namespace RatGame
         /// </summary>
         public float ClimbRootShare { get; private set; }
 
+        /// <summary>Rat height in world units: the IK distances above are in rat heights.</summary>
+        float Size => _rat.Size;
+
         Animator _animator;
         RatController _rat;
         RatClimb _climb;
@@ -130,7 +133,7 @@ namespace RatGame
             _lastPosition = transform.position;
 
             // Jumping off backwards is the only way a climb ends with an upward launch.
-            bool jumpedOff = _lastClimbMode is RatClimb.Mode.Surface or RatClimb.Mode.Edge && !_climb.Active && velocity.y > 0.5f;
+            bool jumpedOff = _lastClimbMode is RatClimb.Mode.Surface or RatClimb.Mode.Edge && !_climb.Active && velocity.y > 0.5f * Size;
             _lastClimbMode = _climb.CurrentMode;
 
             // ModeChanged stays set until a transition uses it, so a change made during a blend is not lost.
@@ -179,7 +182,7 @@ namespace RatGame
                 // Climbing: the clip moves the rat (root motion), so its rate comes from the speed asked for.
                 Vector3 intent = _climb.ClimbIntent;
                 float sideways = Mathf.Abs(Vector3.Dot(intent, transform.right));
-                if (Mathf.Abs(intent.y) > 0.01f) _climbDir = Mathf.Sign(intent.y);
+                if (Mathf.Abs(intent.y) > 0.01f * Size) _climbDir = Mathf.Sign(intent.y);
                 float climbing = Rate(Mathf.Abs(intent.y), _climbDir > 0f ? _climbUpSpeed : _climbDownSpeed);
                 float rate = Mathf.Max(climbing, Rate(sideways, _climbUpSpeed));
                 _climbRate = Mathf.Lerp(_climbRate, rate, t);
@@ -190,7 +193,7 @@ namespace RatGame
             else if (mode == Mode.Hang)
             {
                 float sideways = Vector3.Dot(_climb.ClimbIntent, transform.right);
-                bool shimmying = Mathf.Abs(sideways) > 0.05f;
+                bool shimmying = Mathf.Abs(sideways) > 0.05f * Size;
                 _shimmy = Mathf.Lerp(_shimmy, shimmying ? Mathf.Sign(sideways) : 0f, t);
                 // Hanging still breathes at the clip's own pace; shimmying matches the sideways speed.
                 _hangRate = Mathf.Lerp(_hangRate, shimmying ? Rate(Mathf.Abs(sideways), _shimmySpeed) : 1f, t);
@@ -319,8 +322,8 @@ namespace RatGame
                         on = _climb.PullUpProgress <= pullUpHandsRelease && _climb.TryGetLipPoint(animated, side, out target);
                         break;
                     case Mode.ClimbSurface:
-                        on = OnFace(animated, handWallOffset, out target, out contact);
-                        target.y = Mathf.Min(target.y, _climb.LipY - 0.02f); // nothing to hold above the top
+                        on = OnFace(animated, handWallOffset * Size, out target, out contact);
+                        target.y = Mathf.Min(target.y, _climb.LipY - 0.02f * Size); // nothing to hold above the top
                         break;
                     case Mode.Heavy:
                         on = TryHeavyHand(side, out target);
@@ -346,7 +349,7 @@ namespace RatGame
                 switch (Current)
                 {
                     case Mode.ClimbSurface:
-                        on[i] = OnFace(animated, footWallOffset, out targets[i], out contacts[i]);
+                        on[i] = OnFace(animated, footWallOffset * Size, out targets[i], out contacts[i]);
                         break;
                     case Mode.Hang:
                     case Mode.PullUp:
@@ -391,7 +394,7 @@ namespace RatGame
         }
 
         /// <summary>How much a limb touches, from its distance to where it would touch (negative = inside the surface).</summary>
-        float Contact(float gap) => gap <= 0f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, gap / Mathf.Max(0.001f, contactReach));
+        float Contact(float gap) => gap <= 0f ? 1f : 1f - Mathf.SmoothStep(0f, 1f, gap / Mathf.Max(0.0001f, contactReach * Size));
 
         /// <summary>The point on the climbed face in front of p, offset from it; how much p touches it.</summary>
         bool OnFace(Vector3 p, float offset, out Vector3 target, out float contact)
@@ -414,9 +417,10 @@ namespace RatGame
             var zone = _climb.Zone;
             if (zone == null) return false;
             Vector3 f = zone.Forward;
-            const float back = 0.4f;
-            if (!Cast(p - f * back, f, back + footWallOffset + contactReach, out RaycastHit hit)) return false;
-            float gap = hit.distance - back - footWallOffset;
+            float size = Size;
+            float back = 0.4f * size;
+            if (!Cast(p - f * back, f, back + (footWallOffset + contactReach) * size, out RaycastHit hit)) return false;
+            float gap = hit.distance - back - footWallOffset * size;
             target = p + f * gap;
             contact = Contact(gap);
             return true;
@@ -433,11 +437,12 @@ namespace RatGame
             drop = 0f;
             float footing = transform.position.y;
             float lift = p.y - FeetBottom - footing;
-            Vector3 from = new Vector3(p.x, footing + footStepReach, p.z);
-            if (!Cast(from, Vector3.down, footStepReach * 2f, out RaycastHit hit)) return false;
+            float size = Size;
+            Vector3 from = new Vector3(p.x, footing + footStepReach * size, p.z);
+            if (!Cast(from, Vector3.down, footStepReach * size * 2f, out RaycastHit hit)) return false;
             drop = hit.point.y - footing;
             target = p + Vector3.up * drop;
-            contact = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f, footLiftLimit, lift));
+            contact = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.02f * size, footLiftLimit * size, lift));
             return true;
         }
 
@@ -462,10 +467,10 @@ namespace RatGame
         {
             point = default;
             var heavy = _grip.HeavyGripped;
-            var box = heavy != null ? heavy.GetComponent<Collider>() : null;
+            var box = heavy != null ? heavy.GetComponentInChildren<Collider>() : null;
             if (box == null) return false;
-            Vector3 chest = transform.position + Vector3.up * pushHandHeight;
-            point = box.ClosestPoint(chest + transform.right * (side * handSpread));
+            Vector3 chest = transform.position + Vector3.up * (pushHandHeight * Size);
+            point = box.ClosestPoint(chest + transform.right * (side * handSpread * Size));
             return true;
         }
 

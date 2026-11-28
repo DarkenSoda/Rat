@@ -18,8 +18,8 @@ namespace RatGame
     {
         public static GameRun Instance { get; private set; }
 
-        [Tooltip("Run time in seconds. 7:00 is the confirmed starting value.")]
-        public float runTime = 420f;
+        [Tooltip("Run time in seconds: 10:00.")]
+        public float runTime = 600f;
         public int cheeseRequired = 5;
 
         [Header("Win stars, by time left")]

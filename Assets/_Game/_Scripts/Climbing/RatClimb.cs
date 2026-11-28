@@ -13,6 +13,9 @@ namespace RatGame
     /// inside the zone, so hands and feet stay where the clip plants them. The catch and the pull-up follow the clip's
     /// root path, fitted between where the rat is and where it has to end up. Input only sets how fast the clip plays
     /// (<see cref="ClimbIntent"/>). Without the rat Animator the rat moves at the same speeds without the clips.
+    ///
+    /// Settings are in rat heights and scaled by <see cref="RatSize"/>; zone positions are world values. Sideways input
+    /// follows <see cref="RatView"/>, so D always moves the rat to the right of the screen.
     /// </summary>
     [RequireComponent(typeof(RatController), typeof(RatInput))]
     public class RatClimb : MonoBehaviour
@@ -109,13 +112,21 @@ namespace RatGame
         /// <summary>True when the clips move the rat (the rat Animator is set up).</summary>
         bool RootMotion => _animation != null && _animation.Ready;
 
+        float Size => _rat.Size;
+        float HangDrop => hangDrop * Size;
+        float EdgeHangDrop => edgeHangDrop * Size;
+        float HoldDistance => holdDistance * Size;
+        float EdgeHoldDistance => edgeHoldDistance * Size;
+        /// <summary>Space kept between the rat and each end of a zone.</summary>
+        float EndMargin => 0.3f * Size;
+
         /// <summary>Try to catch a marked edge or surface in front of the rat. Empty hands only (checked by the caller).</summary>
         public bool TryStart()
         {
             if (Active || Time.time < _cooldownUntil) return false;
 
-            Vector3 center = transform.position + Vector3.up * chestHeight;
-            int count = Physics.OverlapSphereNonAlloc(center, catchRadius, _hits, ~0, QueryTriggerInteraction.Collide);
+            Vector3 center = transform.position + Vector3.up * (chestHeight * Size);
+            int count = Physics.OverlapSphereNonAlloc(center, catchRadius * Size, _hits, ~0, QueryTriggerInteraction.Collide);
 
             ClimbSurface bestSurface = null;
             ClimbEdge bestEdge = null;
@@ -127,7 +138,7 @@ namespace RatGame
                 if (zone == null) continue;
                 if (Vector3.Dot(transform.forward, zone.Forward) < facingDot) continue;
 
-                float d = (zone.WorldBounds.ClosestPoint(center) - center).sqrMagnitude;
+                float d = (zone.Zone.ClosestPoint(center) - center).sqrMagnitude;
                 if (zone is ClimbSurface s && d < surfaceDist) { bestSurface = s; surfaceDist = d; }
                 else if (zone is ClimbEdge e && d < edgeDist) { bestEdge = e; edgeDist = d; }
             }
@@ -148,7 +159,7 @@ namespace RatGame
             CurrentMode = Mode.Surface;
             _lateral = SidewaysCoordinate(surface, transform.position);
             ClampLateral(surface);
-            _y = Mathf.Clamp(transform.position.y, LowestY(surface), surface.TopY - hangDrop);
+            _y = Mathf.Clamp(transform.position.y, LowestY(surface), surface.TopY - HangDrop);
             return true;
         }
 
@@ -160,7 +171,7 @@ namespace RatGame
             CurrentMode = Mode.Edge;
             _lateral = SidewaysCoordinate(edge, transform.position);
             ClampLateral(edge);
-            _y = edge.lipY - edgeHangDrop;
+            _y = edge.lipY - EdgeHangDrop;
             _catchFrom = transform.position;
             _catchT = 0f;
             return true;
@@ -184,11 +195,11 @@ namespace RatGame
 
             Vector2 move = _input.Move;
             // Sideways has no clip of its own, so it is moved here; the climb clip only plays along with it.
-            float sideways = s.allowSideways && s.FacesDepthAxis ? LateralSpeed(s, move.x) : 0f;
+            float sideways = s.allowSideways && s.FacesView ? LateralSpeed(s, move.x) : 0f;
             _lateral += sideways * Time.deltaTime;
             ClampLateral(s);
 
-            float topY = s.TopY - hangDrop;
+            float topY = s.TopY - HangDrop;
             if (_y <= LowestY(s) + 0.001f && move.y < 0f)
             {
                 _y = LowestY(s);
@@ -199,16 +210,15 @@ namespace RatGame
             if (_y >= topY - 0.001f && move.y > 0.1f)
             {
                 _y = topY;
-                BeginPullUp(s, s.TopY, s.pullUpDepth);
-                return;
+                if (s.allowPullUp && BeginPullUp(s, s.TopY, s.pullUpDepth)) return;
             }
 
-            float vertical = move.y * climbSpeed;
+            float vertical = move.y * climbSpeed * Size;
             ClimbIntent = LateralAxis(s) * sideways + Vector3.up * vertical;
             if (RootMotion) return; // OnAnimatorMove climbs by the clip and places the rat
 
             _y = Mathf.Clamp(_y + vertical * Time.deltaTime, LowestY(s), topY);
-            ApplyPose(s, _lateral, _y, holdDistance);
+            ApplyPose(s, _lateral, _y, HoldDistance);
         }
 
         void UpdateEdge()
@@ -222,7 +232,7 @@ namespace RatGame
             {
                 _catchT += Time.deltaTime / Mathf.Max(0.05f, hangCatchTime);
                 float s = RootMotion ? hangCatchPath.Evaluate(Mathf.Clamp01(_catchT)) : Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_catchT));
-                _rat.SetPosition(Vector3.LerpUnclamped(_catchFrom, HangPosition(e, _lateral, e.lipY - edgeHangDrop, edgeHoldDistance), s));
+                _rat.SetPosition(Vector3.LerpUnclamped(_catchFrom, HangPosition(e, _lateral, e.lipY - EdgeHangDrop, EdgeHoldDistance), s));
                 _rat.FaceDirection(e.Forward, 20f);
                 return;
             }
@@ -230,19 +240,15 @@ namespace RatGame
             if (_input.ConsumeJump()) { JumpOff(e.Forward); return; }
 
             Vector2 move = _input.Move;
-            if (move.y > 0.1f)
-            {
-                BeginPullUp(e, e.lipY, e.pullUpDepth);
-                return;
-            }
+            if (move.y > 0.1f && BeginPullUp(e, e.lipY, e.pullUpDepth)) return;
 
-            float sideways = e.allowShuffle && e.FacesDepthAxis ? LateralSpeed(e, move.x) : 0f;
+            float sideways = e.allowShuffle && e.FacesView ? LateralSpeed(e, move.x) : 0f;
             ClimbIntent = LateralAxis(e) * sideways;
             if (RootMotion) return; // OnAnimatorMove shimmies by the clip and places the rat
 
             _lateral += sideways * Time.deltaTime;
             ClampLateral(e);
-            ApplyPose(e, _lateral, e.lipY - edgeHangDrop, edgeHoldDistance);
+            ApplyPose(e, _lateral, e.lipY - EdgeHangDrop, EdgeHoldDistance);
         }
 
         /// <summary>
@@ -257,8 +263,8 @@ namespace RatGame
             if (CurrentMode == Mode.Surface && _surface != null)
             {
                 // Only the share of the clip that is climbing counts: shuffling sideways plays the clip in place.
-                _y = Mathf.Clamp(_y + delta.y * _animation.ClimbRootShare, LowestY(_surface), _surface.TopY - hangDrop);
-                ApplyPose(_surface, _lateral, _y, holdDistance);
+                _y = Mathf.Clamp(_y + delta.y * _animation.ClimbRootShare, LowestY(_surface), _surface.TopY - HangDrop);
+                ApplyPose(_surface, _lateral, _y, HoldDistance);
             }
             else if (CurrentMode == Mode.Edge && _edge != null && _catchT >= 1f)
             {
@@ -267,30 +273,94 @@ namespace RatGame
                 float moved = Vector3.Dot(delta, LateralAxis(_edge));
                 if (asked != 0f) _lateral += Mathf.Sign(asked) * Mathf.Max(0f, moved * Mathf.Sign(asked));
                 ClampLateral(_edge);
-                ApplyPose(_edge, _lateral, _edge.lipY - edgeHangDrop, edgeHoldDistance);
+                ApplyPose(_edge, _lateral, _edge.lipY - EdgeHangDrop, EdgeHoldDistance);
             }
         }
 
-        void BeginPullUp(ClimbZone zone, float topY, float depth)
+        /// <summary>Starts climbing over the top, unless something the rat could not push aside stands where it would end up.</summary>
+        bool BeginPullUp(ClimbZone zone, float topY, float depth)
         {
             Vector3 f = zone.Forward;
-            float plane = zone.FacePlaneCoordinate;
-            if (zone.FacesDepthAxis)
-            {
-                _pullEnd = new Vector3(_lateral, topY + 0.02f, plane + f.z * depth);
-            }
-            else
-            {
-                _pullEnd = new Vector3(plane + f.x * depth, topY + 0.02f, _lateral);
-            }
+            if (!FindLanding(zone, topY, depth, out Vector3 end)) return false;
+
+            _pullEnd = end;
             _pullStart = transform.position;
             // The pull-up clip holds the hands almost straight above the body, as when hanging. From a climbable face the
             // rat is farther back, so over the start of the pull-up it closes in to the hanging distance.
-            _pullCloser = f * Mathf.Max(0f, FaceGap(_pullStart) - edgeHoldDistance);
+            _pullCloser = f * Mathf.Max(0f, FaceGap(_pullStart) - EdgeHoldDistance);
             _pullFace = f;
             _pullT = 0f;
             ClimbIntent = Vector3.zero;
             CurrentMode = Mode.PullUp;
+            return true;
+        }
+
+        /// <summary>
+        /// Where the rat stands after climbing over the top: past the face by the zone's pull-up depth, on whatever surface
+        /// is really there (a counter top can sit a little above the cabinet it covers). When that spot is taken (a pot, the
+        /// sink basin) nearby spots are tried: a little nearer or farther, a little to either side. False when none is free.
+        /// </summary>
+        bool FindLanding(ClimbZone zone, float topY, float depth, out Vector3 end)
+        {
+            float size = Size;
+            float half = Mathf.Max(0f, zone.HalfWidth - EndMargin);
+            foreach (float d in LandingDepths)
+                foreach (float side in LandingSides)
+                {
+                    float lateral = Mathf.Clamp(_lateral + side * size, zone.CenterAlongFace - half, zone.CenterAlongFace + half);
+                    Vector3 p = zone.PointAt(lateral, topY, -depth * d);
+                    if (!GroundAt(p, topY, out float ground)) continue;
+                    end = new Vector3(p.x, ground + 0.02f * size, p.z);
+                    if (RoomToStand(end)) return true;
+                }
+            end = default;
+            return false;
+        }
+
+        static readonly float[] LandingDepths = { 1f, 0.7f, 1.4f, 0.45f, 1.8f };
+        static readonly float[] LandingSides = { 0f, 0.25f, -0.25f, 0.5f, -0.5f };
+        readonly RaycastHit[] _groundHits = new RaycastHit[8];
+
+        /// <summary>The highest surface at this spot within a short step of the climbed top (not the rat, not a trigger).</summary>
+        bool GroundAt(Vector3 p, float topY, out float ground)
+        {
+            float size = Size;
+            float from = topY + 0.5f * size, reach = 0.9f * size;
+            int count = Physics.RaycastNonAlloc(new Vector3(p.x, from, p.z), Vector3.down, _groundHits, reach, ~0, QueryTriggerInteraction.Ignore);
+            ground = float.MinValue;
+            for (int i = 0; i < count; i++)
+            {
+                var c = _groundHits[i].collider;
+                if (c.transform.IsChildOf(transform)) continue;
+                if (c.attachedRigidbody != null && !c.attachedRigidbody.isKinematic) continue; // loose props are not ground
+                ground = Mathf.Max(ground, _groundHits[i].point.y);
+            }
+            return ground > float.MinValue;
+        }
+
+        /// <summary>
+        /// True when the rat's body fits standing at this point. Light loose props and anything the rat could carry are
+        /// fine (they get nudged aside); anything fixed or heavy is not: the rat would appear inside it and physics would
+        /// fling it.
+        /// </summary>
+        bool RoomToStand(Vector3 feet)
+        {
+            var cc = GetComponent<CharacterController>();
+            float scale = transform.lossyScale.y;
+            float radius = cc != null ? cc.radius * transform.lossyScale.x * 0.9f : 0.3f * Size;
+            float height = cc != null ? cc.height * scale : Size;
+            Vector3 bottom = feet + Vector3.up * (radius + 0.01f * Size);
+            Vector3 top = feet + Vector3.up * Mathf.Max(radius + 0.01f * Size, height - radius);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _hits, ~0, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                var c = _hits[i];
+                if (c.transform.IsChildOf(transform)) continue;
+                var body = c.attachedRigidbody;
+                if (body != null && ((!body.isKinematic && body.mass <= _rat.pushMaxMass) || body.GetComponent<Carryable>() != null)) continue;
+                return false;
+            }
+            return true;
         }
 
         void UpdatePullUp()
@@ -321,7 +391,7 @@ namespace RatGame
 
         void JumpOff(Vector3 faceForward)
         {
-            Vector3 away = -faceForward * jumpOffSpeed;
+            Vector3 away = -faceForward * (jumpOffSpeed * Size);
             Finish(away, _rat.JumpVelocity * jumpOffVerticalScale);
         }
 
@@ -348,18 +418,18 @@ namespace RatGame
             if (!holding) return false;
             var zone = Zone;
             Vector3 f = zone.Forward;
-            Vector3 right = Vector3.Cross(Vector3.up, f);
-            float plane = zone.FacePlaneCoordinate;
+            Vector3 right = zone.Right;
             // Along the lip, measured to the rat's right: where the clip has the hand, kept on its own side and in reach.
             Vector3 body = HangPosition(zone, _lateral, 0f, 0f);
             float along = Vector3.Dot(near - body, right);
-            along = side < 0 ? Mathf.Clamp(along, -0.3f, -edgeHandSpacing * 0.5f) : Mathf.Clamp(along, edgeHandSpacing * 0.5f, 0.3f);
+            float size = Size, spacing = edgeHandSpacing * size;
+            along = side < 0 ? Mathf.Clamp(along, -0.3f * size, -spacing * 0.5f) : Mathf.Clamp(along, spacing * 0.5f, 0.3f * size);
             Vector3 lip = new Vector3(body.x, LipY, body.z) + right * along;
             // ...and never past the end of the zone.
-            float c = SidewaysCoordinate(zone, lip);
+            float c = zone.Lateral(lip);
             float clamped = Mathf.Clamp(c, zone.CenterAlongFace - zone.HalfWidth, zone.CenterAlongFace + zone.HalfWidth);
             lip += LateralAxis(zone) * (clamped - c);
-            point = lip + f * 0.03f; // fingers just over the top
+            point = lip + f * (0.03f * size); // fingers just over the top
             return true;
         }
 
@@ -370,53 +440,49 @@ namespace RatGame
         public float FaceGap(Vector3 p)
         {
             var zone = Zone;
-            if (zone == null) return float.PositiveInfinity;
-            Vector3 f = zone.Forward;
-            return zone.FacesDepthAxis ? (zone.FacePlaneCoordinate - p.z) * f.z : (zone.FacePlaneCoordinate - p.x) * f.x;
+            return zone == null ? float.PositiveInfinity : zone.Gap(p);
         }
 
         // ---- geometry helpers ---------------------------------------------------------------------------
 
-        static float SidewaysCoordinate(ClimbZone zone, Vector3 p) => zone.FacesDepthAxis ? p.x : p.z;
+        static float SidewaysCoordinate(ClimbZone zone, Vector3 p) => zone.Lateral(p);
 
         /// <summary>
         /// Lowest the rat climbs on a face: its bottom, or for a face shorter than the hang (a chair back's top rail) the
         /// hang under its top, so the hands are on the top and not above it.
         /// </summary>
-        float LowestY(ClimbSurface s) => Mathf.Min(s.BottomY, s.TopY - hangDrop);
+        float LowestY(ClimbSurface s) => Mathf.Min(s.BottomY, s.TopY - HangDrop);
 
-        /// <summary>The world axis the sideways coordinate runs along.</summary>
-        static Vector3 LateralAxis(ClimbZone zone) => zone.FacesDepthAxis ? Vector3.right : Vector3.forward;
+        /// <summary>The direction the sideways coordinate runs along.</summary>
+        static Vector3 LateralAxis(ClimbZone zone) => zone.Right;
 
-        /// <summary>Sideways speed for this input, zero when the rat is already at that end of the zone.</summary>
+        /// <summary>
+        /// Sideways speed along the zone's lateral axis for this input (right of the screen is positive input), zero when
+        /// the rat is already at that end of the zone.
+        /// </summary>
         float LateralSpeed(ClimbZone zone, float input)
         {
-            float half = Mathf.Max(0f, zone.HalfWidth - 0.3f);
+            // The zone's axis may run right to left on screen (a face looking toward the camera).
+            input *= Vector3.Dot(RatView.Right, LateralAxis(zone)) < 0f ? -1f : 1f;
+            float half = Mathf.Max(0f, zone.HalfWidth - EndMargin);
             float offset = _lateral - zone.CenterAlongFace;
             if ((input > 0f && offset >= half - 0.001f) || (input < 0f && offset <= -half + 0.001f)) return 0f;
-            return input * shuffleSpeed;
+            return input * shuffleSpeed * Size;
         }
 
         void ClampLateral(ClimbZone zone)
         {
-            float half = Mathf.Max(0f, zone.HalfWidth - 0.3f);
+            float half = Mathf.Max(0f, zone.HalfWidth - EndMargin);
             float c = zone.CenterAlongFace;
             _lateral = Mathf.Clamp(_lateral, c - half, c + half);
         }
 
         void ApplyPose(ClimbZone zone, float lateral, float y, float hold)
         {
-            _rat.SetPosition(Vector3.MoveTowards(transform.position, HangPosition(zone, lateral, y, hold), snapSpeed * Time.deltaTime));
+            _rat.SetPosition(Vector3.MoveTowards(transform.position, HangPosition(zone, lateral, y, hold), snapSpeed * Size * Time.deltaTime));
             _rat.FaceDirection(zone.Forward);
         }
 
-        static Vector3 HangPosition(ClimbZone zone, float lateral, float y, float hold)
-        {
-            Vector3 f = zone.Forward;
-            float plane = zone.FacePlaneCoordinate;
-            return zone.FacesDepthAxis
-                ? new Vector3(lateral, y, plane - f.z * hold)
-                : new Vector3(plane - f.x * hold, y, lateral);
-        }
+        static Vector3 HangPosition(ClimbZone zone, float lateral, float y, float hold) => zone.PointAt(lateral, y, hold);
     }
 }

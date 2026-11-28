@@ -861,7 +861,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 07:00
+  m_text: 10:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d404bee72b22362418a199ca29d59d95, type: 2}
   m_sharedMaterial: {fileID: 8155185391910063205, guid: d404bee72b22362418a199ca29d59d95, type: 2}
@@ -3193,7 +3193,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 07:00
+  m_text: 10:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: d404bee72b22362418a199ca29d59d95, type: 2}
   m_sharedMaterial: {fileID: 8155185391910063205, guid: d404bee72b22362418a199ca29d59d95, type: 2}
@@ -3861,7 +3861,7 @@ MonoBehaviour:
       m_Calls: []
   m_text: 'Collect the cheese before
 
-    the 7 minutes run out!'
+    the 10 minutes run out!'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: be649f2cb4c73914e923ce6d8808f1a6, type: 2}
   m_sharedMaterial: {fileID: -5608153141682160837, guid: be649f2cb4c73914e923ce6d8808f1a6, type: 2}

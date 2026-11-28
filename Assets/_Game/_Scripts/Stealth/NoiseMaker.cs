@@ -13,7 +13,7 @@ namespace RatGame
     public class NoiseMaker : MonoBehaviour
     {
         // Overlapping objects are pushed apart by physics. Keep that gentle so it never counts as an impact.
-        const float MaxDepenetrationSpeed = 2f;
+        const float MaxDepenetrationSpeed = 0.75f;
 
         [Tooltip("Which impact sounds this object makes. Sound only: noise is decided by speed alone")]
         public ImpactMaterial material = ImpactMaterial.Soft;

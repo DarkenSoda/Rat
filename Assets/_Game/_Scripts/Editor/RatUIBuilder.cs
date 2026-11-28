@@ -353,7 +353,7 @@ namespace RatGame.EditorTools
 
             var timerPill = AnchoredImg("TimerPill", hud, S(f, 11), new Vector2(0.5f, 1f), new Vector2(2.5f, -120.5f), 0.3336f);
             ui.timerPill = timerPill;
-            ui.timer = ChildLabel("Time", timerPill, "07:00", ExtraBold, 48f, HudInk,
+            ui.timer = ChildLabel("Time", timerPill, "10:00", ExtraBold, 48f, HudInk,
                 new Vector2(1000.9f - 962.5f, 125.6f - 120.5f), new Vector2(200, 64));
             ui.timerColor = HudInk;
 
@@ -409,17 +409,17 @@ namespace RatGame.EditorTools
             var card1 = Card(panel, "Card_FindCheese", S(f, 13), 1014.5f, S(f, 19), 594f, 1015f,
                 "Find the Cheese!", "Explore the busy kitchen and\ncollect all cheese pieces.", 884f, 985f);
             var card2 = Card(panel, "Card_BeatTime", S(f, 14), 1492f, S(f, 18), 599f, 1493.5f,
-                "Beat the Time!", "Collect the cheese before\nthe 7 minutes run out!", 1361f, 1460f);
+                "Beat the Time!", "Collect the cheese before\nthe 10 minutes run out!", 1361f, 1460f);
             tutorial.timeText = card2.Find("Body").GetComponent<TMP_Text>();
 
-            // The illustration has "05:00" painted in; the run is 7:00. Cover it with the pill's own cream and draw the
+            // The illustration has "05:00" painted in; the run is 10:00. Cover it with the pill's own cream and draw the
             // real time (TODO.md: ask the designer for a re-export without the number).
             var patch = NewRect("ClockPatch", card2);
             TopLeft(patch, 726f, 1504f, new Vector2(280f, 100f));
             var patchImage = patch.gameObject.AddComponent<Image>();
             patchImage.color = Hex("FEE0AC");
             patchImage.raycastTarget = false;
-            tutorial.clockText = Label("Clock", card2, "07:00", ExtraBold, 85f, ClockRed, TextAlignmentOptions.Midline,
+            tutorial.clockText = Label("Clock", card2, "10:00", ExtraBold, 85f, ClockRed, TextAlignmentOptions.Midline,
                 697f, 1500.5f, new Vector2(300, 120));
 
             var card3 = Card(panel, "Card_StayHidden", S(f, 12), 2035.5f, S(f, 17), 611.5f, 2035f,

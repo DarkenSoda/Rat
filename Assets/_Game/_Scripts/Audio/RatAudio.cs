@@ -82,7 +82,7 @@ namespace RatGame
 
             // ---- jump and land -------------------------------------------------------------------------------
             if (!grounded && !climbing) _airTime += Time.deltaTime;
-            if (_wasGrounded && !grounded && !climbing && verticalSpeed > 1.5f) { Play(jump); MaybeSqueak(1.1f); }
+            if (_wasGrounded && !grounded && !climbing && verticalSpeed > 1.5f * _controller.Size) { Play(jump); MaybeSqueak(1.1f); }
             if (_wasClimbing && !climbing && _climbMode != RatClimb.Mode.PullUp && verticalSpeed > 1f) Play(jump); // jump off a wall
             if (!_wasGrounded && grounded && _airTime >= minAirTime) Play(land, Mathf.Clamp01(0.6f + _airTime));
             if (grounded || climbing) _airTime = 0f;
@@ -91,7 +91,7 @@ namespace RatGame
             if (grounded && !_controller.GrippingHeavy && Time.time - _lastEventStep > 0.6f)
             {
                 _stepTravel += new Vector2(delta.x, delta.z).magnitude;
-                if (_stepTravel >= stepDistance) { _stepTravel = 0f; Play(step); }
+                if (_stepTravel >= stepDistance * _controller.Size) { _stepTravel = 0f; Play(step); }
             }
             else _stepTravel = 0f;
 

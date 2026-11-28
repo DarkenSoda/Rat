@@ -15,7 +15,10 @@ namespace RatGame
         /// <summary>Distance from the object's pivot down to its lowest point while carried upright.</summary>
         public float BottomOffset { get; private set; }
 
-        /// <summary>The object's shape in its own space (scale included): centre offset and half size.</summary>
+        /// <summary>
+        /// The object's shape in its own frame (scale included): centre offset from the pivot and half size. Measured from
+        /// its colliders when the scene starts, so a mesh on a child, or one far from its pivot, is still handled.
+        /// </summary>
         public Vector3 LocalCenter { get; private set; }
         public Vector3 HalfSize { get; private set; } = Vector3.one * 0.25f;
 
@@ -29,13 +32,29 @@ namespace RatGame
             Body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
 
-            var filter = GetComponentInChildren<MeshFilter>();
-            if (filter != null && filter.sharedMesh != null)
+            bool any = false;
+            Bounds b = default;
+            foreach (var c in _colliders)
             {
-                Bounds b = filter.sharedMesh.bounds;
-                Vector3 s = filter.transform.lossyScale;
-                LocalCenter = Vector3.Scale(b.center, s);
-                HalfSize = Vector3.Scale(b.extents, s);
+                if (c.isTrigger) continue;
+                if (!any) { b = c.bounds; any = true; }
+                else b.Encapsulate(c.bounds);
+            }
+            if (!any)
+            {
+                foreach (var r in GetComponentsInChildren<Renderer>())
+                {
+                    if (!any) { b = r.bounds; any = true; }
+                    else b.Encapsulate(r.bounds);
+                }
+            }
+            if (any)
+            {
+                // World bounds measured upright; turned into the object's own frame.
+                Quaternion inverse = Quaternion.Inverse(transform.rotation);
+                LocalCenter = inverse * (b.center - transform.position);
+                Vector3 e = inverse * b.extents;
+                HalfSize = new Vector3(Mathf.Abs(e.x), Mathf.Abs(e.y), Mathf.Abs(e.z));
             }
         }
 

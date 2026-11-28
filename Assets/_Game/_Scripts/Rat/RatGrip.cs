@@ -14,7 +14,7 @@ namespace RatGame
         [Tooltip("Where a carried object floats, in front of the rat's chest. Created automatically when missing.")]
         public Transform holdAnchor;
 
-        [Header("Reach (world units)")]
+        [Header("Reach (rat heights, scaled by RatSize)")]
         public float reachDistance = 0.7f;
         public float reachRadius = 0.7f;
         public float reachHeight = 0.5f;
@@ -87,9 +87,10 @@ namespace RatGame
                 var go = new GameObject("HoldAnchor");
                 holdAnchor = go.transform;
                 holdAnchor.SetParent(transform, false);
-                // Offsets are in world units; undo the rat's scale so they stay the same size.
+                // Offsets are in rat heights; in local space that is the same at any rat scale.
                 Vector3 s = transform.lossyScale;
-                holdAnchor.localPosition = new Vector3(anchorOffset.x / s.x, anchorOffset.y / s.y, anchorOffset.z / s.z);
+                float size = RatSize.Of(transform);
+                holdAnchor.localPosition = new Vector3(anchorOffset.x * size / s.x, anchorOffset.y * size / s.y, anchorOffset.z * size / s.z);
             }
         }
 
@@ -115,8 +116,9 @@ namespace RatGame
             {
                 Vector3 gap = HeavyGripped.transform.position - transform.position;
                 gap.y = 0f;
-                bool falling = HeavyGripped.Body.linearVelocity.y < -heavyFallSpeed;
-                if (!_rat.Grounded || falling || gap.magnitude > heavyMaxGap) { ReleaseHeavy(); return; }
+                float size = _rat.Size;
+                bool falling = HeavyGripped.Body.linearVelocity.y < -heavyFallSpeed * size;
+                if (!_rat.Grounded || falling || gap.magnitude > heavyMaxGap * size) { ReleaseHeavy(); return; }
                 StepInToHeavy();
                 return;
             }
@@ -137,7 +139,7 @@ namespace RatGame
             Vector3 target = transform.position + _rat.GripAxis * (_stepIn - _stepInDone) + _heavyOffset;
             Vector3 step = Vector3.Project(target - body.position, _rat.GripAxis);
             Vector3 v = step / Time.fixedDeltaTime;
-            v = Vector3.ClampMagnitude(v, _rat.heavyMoveSpeed * 2f);
+            v = Vector3.ClampMagnitude(v, _rat.HeavyMoveSpeed * 2f);
             body.linearVelocity = new Vector3(v.x, body.linearVelocity.y, v.z);
         }
 
@@ -146,7 +148,7 @@ namespace RatGame
         {
             if (HeavyGripped == null || step.sqrMagnitude < 1e-8f) return true;
             if (_grabT < 1f) return false; // still taking hold
-            float distance = step.magnitude + heavySkin;
+            float distance = step.magnitude + heavySkin * _rat.Size;
             foreach (var hit in HeavyGripped.Body.SweepTestAll(step.normalized, distance, QueryTriggerInteraction.Ignore))
             {
                 if (hit.collider.transform.IsChildOf(transform)) continue; // the rat itself
@@ -214,7 +216,8 @@ namespace RatGame
         public void GetCarryPose(Carryable item, out Vector3 position, out Quaternion rotation)
         {
             rotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-            Vector3 centre = transform.position + Vector3.up * carryHeight + transform.forward * (carryReach + item.HalfSize.z);
+            float size = _rat.Size;
+            Vector3 centre = transform.position + Vector3.up * (carryHeight * size) + transform.forward * (carryReach * size + item.HalfSize.z);
             position = centre - rotation * item.LocalCenter;
         }
 
@@ -222,8 +225,9 @@ namespace RatGame
         {
             if (!_rat.Grounded) return false; // in the air grip only catches edges and surfaces
 
-            Vector3 center = transform.position + transform.forward * reachDistance + Vector3.up * reachHeight;
-            int count = Physics.OverlapSphereNonAlloc(center, reachRadius, _hits, ~0, QueryTriggerInteraction.Ignore);
+            float size = _rat.Size;
+            Vector3 center = transform.position + transform.forward * (reachDistance * size) + Vector3.up * (reachHeight * size);
+            int count = Physics.OverlapSphereNonAlloc(center, reachRadius * size, _hits, ~0, QueryTriggerInteraction.Ignore);
 
             Carryable best = null;
             float bestDist = float.MaxValue;
@@ -234,7 +238,7 @@ namespace RatGame
 
                 Vector3 to = item.transform.position - transform.position;
                 to.y = 0f;
-                if (to.sqrMagnitude > 0.05f && Vector3.Dot(to.normalized, transform.forward) < minFacingDot) continue;
+                if (to.sqrMagnitude > 0.05f * size * size && Vector3.Dot(to.normalized, transform.forward) < minFacingDot) continue;
 
                 float d = to.sqrMagnitude;
                 if (d < bestDist) { best = item; bestDist = d; }
@@ -247,11 +251,11 @@ namespace RatGame
 
             // How far the near side of the object is beyond the hands' reach: the rat closes that gap while reaching.
             float toNearSide = float.MaxValue;
-            Vector3 chest = transform.position + Vector3.up * carryHeight;
+            Vector3 chest = transform.position + Vector3.up * (carryHeight * size);
             foreach (var c in best.GetComponentsInChildren<Collider>())
                 if (!c.isTrigger) toNearSide = Mathf.Min(toNearSide, Vector3.Dot(c.ClosestPoint(chest) - transform.position, transform.forward));
-            float body = _cc != null ? _cc.radius * transform.lossyScale.x : 0.22f;
-            _pickStep = toNearSide < float.MaxValue ? Mathf.Max(0f, toNearSide - body - handReach) : 0f;
+            float body = _cc != null ? _cc.radius * transform.lossyScale.x : 0.22f * size;
+            _pickStep = toNearSide < float.MaxValue ? Mathf.Max(0f, toNearSide - body - handReach * size) : 0f;
             _pickStepDone = 0f;
 
             best.BeginCarry(transform.eulerAngles.y);
@@ -264,8 +268,9 @@ namespace RatGame
         {
             if (!_rat.Grounded) return false;
 
-            Vector3 center = transform.position + transform.forward * reachDistance + Vector3.up * reachHeight;
-            int count = Physics.OverlapSphereNonAlloc(center, reachRadius, _hits, ~0, QueryTriggerInteraction.Ignore);
+            float size = _rat.Size;
+            Vector3 center = transform.position + transform.forward * (reachDistance * size) + Vector3.up * (reachHeight * size);
+            int count = Physics.OverlapSphereNonAlloc(center, reachRadius * size, _hits, ~0, QueryTriggerInteraction.Ignore);
 
             HeavyObject best = null;
             float bestDist = float.MaxValue;
@@ -296,9 +301,9 @@ namespace RatGame
             SetIgnoreHeavy(true);
 
             // The rat may grab from arm's length: it steps in until its body is against the object, hands on the face.
-            Vector3 face = best.GetComponent<Collider>() is Collider box ? box.ClosestPoint(transform.position + Vector3.up * 0.5f) : best.Body.position;
+            Vector3 face = best.GetComponentInChildren<Collider>() is Collider box ? box.ClosestPoint(transform.position + Vector3.up * (0.5f * size)) : best.Body.position;
             float toFace = Vector3.Dot(face - transform.position, axis);
-            _stepIn = Mathf.Max(0f, toFace - (_cc != null ? _cc.radius * transform.lossyScale.x : 0.22f) - heavyContactGap);
+            _stepIn = Mathf.Max(0f, toFace - (_cc != null ? _cc.radius * transform.lossyScale.x : 0.22f * size) - heavyContactGap * size);
             _stepInDone = 0f;
             _grabT = 0f;
             _heavyOffset = best.Body.position - (transform.position + axis * _stepIn);
@@ -378,10 +383,11 @@ namespace RatGame
         Vector3 PlacePosition(Carryable item, Vector3 from)
         {
             Vector3 p = from;
-            if (Physics.Raycast(p + Vector3.up * 0.3f, Vector3.down, out RaycastHit hit, 4f, ~0, QueryTriggerInteraction.Ignore)
+            float size = _rat.Size;
+            if (Physics.Raycast(p + Vector3.up * (0.3f * size), Vector3.down, out RaycastHit hit, 4f * size, ~0, QueryTriggerInteraction.Ignore)
                 && hit.collider.transform.root != transform.root)
             {
-                p.y = hit.point.y + item.BottomOffset + 0.02f;
+                p.y = hit.point.y + item.BottomOffset + 0.02f * size;
             }
             return p;
         }

@@ -32,7 +32,10 @@ namespace RatGame
             if (owner != null) text += $"Homeowner: {owner.Phase} {owner.PhaseProgress:P0}\n";
             if (_rat != null)
                 text += $"Rat: {(_rat.InTerrier ? "in terrier" : _rat.Hidden ? "hidden" : "EXPOSED")} " +
-                        $"({_rat.BlockedCount}/{_rat.bodyPoints.Length} blocked)  exposure {_rat.Exposure:0.00}/{_rat.exposureLimit:0.0} s\n";
+                        (_rat.UsingLamps
+                            ? $"(light {_rat.LightLevel:0.00}, hidden below {_rat.hiddenLevel:0.00}; {_rat.LampsUsed} lamps, {_rat.BlockedCount}/{_rat.RaysCast} blocked)  exposure"
+                            : $"({_rat.BlockedCount}/{_rat.RaysCast} blocked)  exposure") +
+                        $" {_rat.Exposure:0.00}/{_rat.exposureLimit:0.0} s\n";
             if (noise != null)
                 text += $"Last impact: {noise.LastImpactName} {noise.LastImpactSpeed:0.0} u/s (loud from {noise.loudImpactSpeed:0.0})";
 

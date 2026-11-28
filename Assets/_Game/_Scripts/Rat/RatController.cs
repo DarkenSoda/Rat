@@ -7,7 +7,8 @@ namespace RatGame
     /// 2.5D movement for the rat, built on the Third Person Starter Assets rig
     /// (CharacterController + Starter Assets animator). One speed, four directions
     /// (A/D = left/right, W = away from camera, S = toward camera), jump, always-safe falls.
-    /// Values are world units. The rat is 1 unit tall (see GAME_DESIGN section 3 and 17).
+    /// Distances and speeds are in rat heights (1 unit in the greybox) and are scaled by <see cref="RatSize"/>, so a rat
+    /// scaled down for the real-size kitchen moves the same relative to its body. A/D and W/S follow <see cref="RatView"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController), typeof(RatInput))]
     public class RatController : MonoBehaviour
@@ -51,7 +52,14 @@ namespace RatGame
 
         public bool Grounded { get; private set; } = true;
         public bool ExternalControl { get; private set; }
-        public float JumpVelocity => Mathf.Sqrt(jumpHeight * -2f * gravity);
+        public float JumpVelocity => Mathf.Sqrt(jumpHeight * -2f * gravity) * Size;
+
+        /// <summary>Rat height in world units (see <see cref="RatSize"/>). Every distance and speed setting is multiplied by it.</summary>
+        public float Size => RatSize.Of(transform);
+        /// <summary>Walking speed in world units/s.</summary>
+        public float MoveSpeed => moveSpeed * Size;
+        /// <summary>Push speed of a gripped heavy object in world units/s.</summary>
+        public float HeavyMoveSpeed => heavyMoveSpeed * Size;
         public Vector3 HorizontalVelocity => _horizontalVelocity;
 
         /// <summary>Non-zero while gripping a heavy object: the only axis the rat may move along (toward = push, away = pull).</summary>
@@ -137,8 +145,9 @@ namespace RatGame
 
         void GroundedCheck()
         {
-            Vector3 center = transform.position + Vector3.up * (groundedRadius - groundedOffset);
-            int count = Physics.OverlapSphereNonAlloc(center, groundedRadius, _groundHits, ~0, QueryTriggerInteraction.Ignore);
+            float size = Size;
+            Vector3 center = transform.position + Vector3.up * ((groundedRadius - groundedOffset) * size);
+            int count = Physics.OverlapSphereNonAlloc(center, groundedRadius * size, _groundHits, ~0, QueryTriggerInteraction.Ignore);
             bool grounded = false;
             for (int i = 0; i < count; i++)
             {
@@ -154,7 +163,7 @@ namespace RatGame
             if (Grounded)
             {
                 _fallTimer = fallTimeout;
-                if (_verticalVelocity < 0f) _verticalVelocity = -2f;
+                if (_verticalVelocity < 0f) _verticalVelocity = -2f * Size;
 
                 if (_input.ConsumeJump() && !GrippingHeavy)
                 {
@@ -167,23 +176,25 @@ namespace RatGame
                 _fallTimer -= Time.deltaTime;
             }
 
-            if (_verticalVelocity > terminalVelocity) _verticalVelocity += gravity * Time.deltaTime;
+            float size = Size;
+            if (_verticalVelocity > terminalVelocity * size) _verticalVelocity += gravity * size * Time.deltaTime;
         }
 
         void Move()
         {
             Vector2 move = _input.Move;
-            Vector3 wish = new Vector3(move.x, 0f, move.y);
+            Vector3 wish = RatView.ToWorld(move);
             if (wish.sqrMagnitude > 1f) wish.Normalize();
 
-            float speed = moveSpeed;
+            float size = Size;
+            float speed = moveSpeed * size;
             HeavyIntent = 0f;
             if (GrippingHeavy)
             {
                 // Only the facing axis counts: toward the object pushes, away pulls.
                 wish = GripAxis * Mathf.Clamp(Vector3.Dot(wish, GripAxis), -1f, 1f);
                 bool pulling = Vector3.Dot(wish, GripAxis) < 0f;
-                speed = pulling ? heavyPullSpeed : heavyMoveSpeed;
+                speed = (pulling ? heavyPullSpeed : heavyMoveSpeed) * size;
                 // Push or pull only as far as the space around the object allows.
                 if (_grip != null && wish.sqrMagnitude > 0.01f && !_grip.HeavyCanMove(wish * speed * Time.deltaTime))
                     wish = Vector3.zero;
@@ -192,7 +203,7 @@ namespace RatGame
             bool hasInput = wish.sqrMagnitude > 0.01f;
 
             Vector3 target = hasInput ? wish.normalized * speed : Vector3.zero;
-            float accel = Grounded ? groundAcceleration : airAcceleration;
+            float accel = (Grounded ? groundAcceleration : airAcceleration) * size;
             _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, target, accel * Time.deltaTime);
 
             if (hasInput && !GrippingHeavy)
@@ -217,13 +228,13 @@ namespace RatGame
             if (!_animator) return;
 
             // Starter Assets blend tree: 0 = idle, 2 = walk, 6 = run. We only walk, so scale to the walk value.
-            float speedFraction = moveSpeed > 0f ? _horizontalVelocity.magnitude / moveSpeed : 0f;
+            float speedFraction = moveSpeed > 0f ? _horizontalVelocity.magnitude / MoveSpeed : 0f;
             _animBlend = Mathf.Lerp(_animBlend, speedFraction * 2f, Time.deltaTime * 12f);
             if (_animBlend < 0.01f) _animBlend = 0f;
 
             // The blend travels (blend x rat scale) units/s at MotionSpeed 1, so this one rate keeps the feet planted at
             // any speed up to moveSpeed (about 3.6x for the rat). Standing still, the idle breathes at its own pace.
-            float walkRate = moveSpeed / Mathf.Max(0.01f, walkClipSpeed * transform.lossyScale.y);
+            float walkRate = MoveSpeed / Mathf.Max(0.0001f, walkClipSpeed * transform.lossyScale.y);
             _animator.SetFloat(AnimSpeed, _animBlend);
             _animator.SetFloat(AnimMotionSpeed, Mathf.Lerp(1f, walkRate, Mathf.Clamp01(_animBlend * 2f)));
             _animator.SetBool(AnimGrounded, Grounded);
@@ -258,7 +269,7 @@ namespace RatGame
             if (hit.moveDirection.y < -0.3f) return; // standing on it, not bumping it
 
             Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);
-            body.linearVelocity = push * pushPower;
+            body.linearVelocity = push * (pushPower * Size);
         }
 
         // ---- animation events from the Starter Assets clips (feel only, A-7) ---------------------------
@@ -275,7 +286,8 @@ namespace RatGame
         void OnDrawGizmosSelected()
         {
             Gizmos.color = Grounded ? new Color(0f, 1f, 0f, 0.35f) : new Color(1f, 0f, 0f, 0.35f);
-            Gizmos.DrawSphere(transform.position + Vector3.up * (groundedRadius - groundedOffset), groundedRadius);
+            float size = Size;
+            Gizmos.DrawSphere(transform.position + Vector3.up * ((groundedRadius - groundedOffset) * size), groundedRadius * size);
         }
     }
 }

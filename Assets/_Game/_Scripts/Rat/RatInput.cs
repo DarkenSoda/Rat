@@ -12,7 +12,24 @@ namespace RatGame
         [Tooltip("How long a Space press stays valid, so a jump pressed slightly early still happens")]
         public float jumpBufferTime = 0.12f;
 
-        public Vector2 Move => Locked ? Vector2.zero : _move;
+        public Vector2 Move => Locked ? Vector2.zero : _simulating ? _simMove : _move;
+
+        bool _simulating, _simGrip;
+        Vector2 _simMove;
+
+        /// <summary>
+        /// Scripted input in place of the player's, for automated play tests driven from the Editor (the Input System
+        /// drops simulated device input while the Game view is unfocused). Never used in normal play.
+        /// </summary>
+        public void Simulate(Vector2 move, bool grip, bool jump = false)
+        {
+            _simulating = true;
+            _simMove = move;
+            _simGrip = grip;
+            if (jump) _jumpPressedAt = Time.time;
+        }
+
+        public void StopSimulating() => _simulating = false;
 
         /// <summary>True during the intro and once the run has ended. The rat then ignores the player but keeps holding what it held.</summary>
         public bool Locked { get; private set; }
@@ -26,6 +43,7 @@ namespace RatGame
             get
             {
                 if (Locked) return _gripWhenLocked;
+                if (_simulating) return _simGrip;
 
                 // Looked up lazily: PlayerInput may swap in its own copy of the actions when it is enabled.
                 if (_grip == null && _playerInput != null && _playerInput.actions != null)

@@ -12,6 +12,9 @@ EditorBuildSettings:
     path: Assets/_Game/Scenes/MainMenu.unity
     guid: 917d01368d2f3fc439365d2fbba194f0
   - enabled: 1
+    path: Assets/_Game/Scenes/Gameplay.unity
+    guid: 9b704a86d849aea44b2a303d1149f0a7
+  - enabled: 1
     path: Assets/_Game/Scenes/RatMechanics.unity
     guid: 35eb1c646dbf71c49b56450d0ebe293e
   m_configObjects:

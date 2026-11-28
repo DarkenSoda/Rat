@@ -1117,12 +1117,14 @@ MonoBehaviour:
   - 0.1
   - 0.5
   - 0.9
+  lampsSampled: 3
+  hiddenLevel: 0.5
   blockedNeeded: 2
   exposureLimit: 2
   rayLength: 80
   shieldLayers:
     serializedVersion: 2
-    m_Bits: 4294967291
+    m_Bits: 51
 --- !u!114 &2051663625065316316
 MonoBehaviour:
   m_ObjectHideFlags: 0

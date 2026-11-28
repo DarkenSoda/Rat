@@ -40,7 +40,7 @@ namespace RatGame
             Hiding = Homeowner.Instance != null && Homeowner.Instance.Visiting
                      && _exposure.Hidden && _rat.Grounded && !_rat.ExternalControl && !_rat.GrippingHeavy
                      && _input.Move.sqrMagnitude < 0.01f
-                     && _rat.HorizontalVelocity.magnitude < stillSpeed;
+                     && _rat.HorizontalVelocity.magnitude < stillSpeed * _rat.Size;
 
             if (body == null || (_animation != null && _animation.Ready)) return;
             _blend = Mathf.MoveTowards(_blend, Hiding ? 1f : 0f, poseSpeed * Time.deltaTime);
