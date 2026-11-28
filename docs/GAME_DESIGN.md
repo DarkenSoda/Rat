@@ -260,7 +260,7 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 | Cheese pick-up and delivery | Progress feedback |
 | Rat actions: footsteps, jump, land, grab, drag heavy object | Character feel only. Never wakes the homeowner |
 | Menu buttons, lose sequence, win | Screens |
-| Night kitchen ambience | Atmosphere |
+| Night kitchen ambience | Atmosphere. Removed: the fridge-hum loop sounded like static under the music |
 | Background music | Atmosphere |
 
 **Implemented 2026-11-28** with sourced, license-checked files (CC0 and Pixabay Content License): every row above, plus UI sounds, the rat-hole whoosh, a "caught" sting, a morning rooster with birds, last-30-seconds clock ticks and win-screen star chimes. Files, sources and licenses: [AUDIO_ASSETS.md](AUDIO_ASSETS.md). How sounds are triggered: [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#audio).

@@ -5,7 +5,7 @@ namespace RatGame
     /// <summary>
     /// Run-level sounds, driven by GameRun (GAME_DESIGN section 15): a chime and a nibble for each delivered cheese,
     /// clock ticks over the last seconds, the caught sting or the morning cue when a run is lost, the win jingle, and
-    /// the game over stinger when that panel appears. Also keeps the night kitchen ambience running.
+    /// the game over stinger when that panel appears.
     /// </summary>
     public class GameplayAudio : MonoBehaviour
     {
@@ -23,15 +23,9 @@ namespace RatGame
         public SfxCue win;
         public SfxCue lose;
 
-        [Header("Ambience")]
-        public SfxCue ambience;
-        [Tooltip("Where the ambience comes from (the fridge); the listener if empty")]
-        public Transform ambienceSource;
-
         GameRun _run;
         int _delivered;
         int _lastTick = -1;
-        AudioSource _ambience;
 
         void Start()
         {
@@ -39,15 +33,11 @@ namespace RatGame
             if (_run == null) return;
             _run.StateChanged += OnState;
             _delivered = _run.Delivered;
-            var audio = AudioManager.Instance;
-            if (audio != null && ambience != null)
-                _ambience = ambienceSource != null ? audio.PlayOn(ambience, ambienceSource) : audio.Play(ambience);
         }
 
         void OnDestroy()
         {
             if (_run != null) _run.StateChanged -= OnState;
-            if (_ambience != null && AudioManager.Instance != null) AudioManager.Instance.Stop(_ambience, ambience);
         }
 
         void Update()

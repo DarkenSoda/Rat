@@ -26267,8 +26267,6 @@ MonoBehaviour:
   morningBirds: {fileID: 11400000, guid: b74eb6abc9cc19a4d980c2831c21eaba, type: 2}
   win: {fileID: 11400000, guid: a2c67aaaa1d10b042ae4ebfeb5c96c94, type: 2}
   lose: {fileID: 11400000, guid: 87739dfcb4dc34b44a25e04e12ff423d, type: 2}
-  ambience: {fileID: 11400000, guid: 4ce7bf5e2fdf693478cd0bb6562a1b62, type: 2}
-  ambienceSource: {fileID: 0}
 --- !u!114 &1643170745
 MonoBehaviour:
   m_ObjectHideFlags: 0

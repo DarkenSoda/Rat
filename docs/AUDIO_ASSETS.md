@@ -15,7 +15,6 @@ The game plays these files through sound cues in `Assets/_Game/Audio/Cues/`, bui
 | `Rat/` | 49 | Mono | -16 (vocals -20) LUFS max momentary | Squeaks, grab, walk steps (plus a spare run set), jump, land, climb, pick up, put down, hide, nibble, crate loop |
 | `Stealth/` | 3 | Stereo | -17 / -16 LUFS max momentary | Caught sting, timer tick and tock |
 | `Jingles/` | 8 | Stereo | -17 LUFS max momentary (birds -20) | Cheese delivered, star pops, win, lose, morning |
-| `Ambience/` | 1 | Mono | -24 LUFS integrated | Fridge hum loop |
 | `Music/` | 2 | Stereo | -20 LUFS integrated | Menu and gameplay tracks |
 
 169 OGG files, 5.7 MB in total. All files are OGG Vorbis at 44.1 kHz.
@@ -41,7 +40,6 @@ All files were processed with ffmpeg 9.0.1 and a small NumPy script. Raw downloa
 | Rat squeak and grab | Max momentary loudness | -20 LUFS | -1 dBTP |
 | Jingles and stingers | Max momentary loudness | -17 LUFS | -1 dBTP |
 | Music | Integrated loudness | -20 LUFS | -1 dBTP |
-| Ambience | Integrated loudness | -24 LUFS | -1 dBTP |
 
 - The gain is the smaller of "reach the target" and "stay at -1.6 dBTP before encoding". Every encoded file was measured again. All 169 files are at -1.0 dBTP or lower.
 - Short, sharp sounds (clicks, impacts, footsteps) reach the peak limit before the loudness target. They end up between -20 and -30 LUFS momentary. The Edits column marks these with "capped by true-peak limit". Balance them with the mixer group gain, not by changing the files.
@@ -284,12 +282,6 @@ Lengths are after processing. Cut times in Edits refer to the original source fi
 | `Jingles/jingle_star_pop_02.ogg` | Jingle 2D | Star pop on the results screen (01, 02, 03 rise in pitch) | Interface Sounds: `glass_005.ogg` | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | 0.10 s | pitched x1.26 (resampled, also shortens); silence trimmed; stereo, 44.1 kHz; gain +4.4 dB to -17 LUFS max momentary (capped by true-peak limit) |
 | `Jingles/jingle_star_pop_03.ogg` | Jingle 2D | Star pop on the results screen (01, 02, 03 rise in pitch) | Interface Sounds: `glass_005.ogg` | Kenney | https://kenney.nl/assets/interface-sounds | CC0 1.0 | 0.09 s | pitched x1.5 (resampled, also shortens); silence trimmed; stereo, 44.1 kHz; gain +5.0 dB to -17 LUFS max momentary (capped by true-peak limit) |
 | `Jingles/jingle_win.ogg` | Jingle 2D | Win jingle | Fantasy Flute Stinger - Magical RPG Forest Victory | Coghezzi | https://pixabay.com/sound-effects/musical-fantasy-flute-stinger-magical-rpg-forest-victory-610812/ | Pixabay Content License | 2.80 s | silence trimmed; fade in 0.002 s / out 0.3 s; stereo, 44.1 kHz; gain +1.7 dB to -17 LUFS max momentary |
-
-### Ambience
-
-| File | Category | Intended use | Original title | Author | Source page | License | Length | Edits |
-|---|---|---|---|---|---|---|---|---|
-| `Ambience/amb_fridge_hum_loop.ogg` | Ambience 3D | Night kitchen fridge hum, seamless loop | Fridge buzz (loop) | freesound_community | https://pixabay.com/sound-effects/household-fridge-buzz-loop-39612/ | Pixabay Content License | 10.05 s | made seamless loop (1.0 s equal-power crossfade of end into start); mono, 44.1 kHz; gain +2.3 dB to -24 LUFS integrated |
 
 ### Music
 

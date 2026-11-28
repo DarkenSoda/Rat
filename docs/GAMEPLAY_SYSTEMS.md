@@ -96,7 +96,7 @@ Audio listens to the other systems; no gameplay system calls audio, except `RatC
 | `RatAudio` | Rat prefab | Rat state: `Grounded`, `RatGrip.Held` / `HeavyReady` / pick-up and put-down progress, `HeavyIntent`, `RatClimb.CurrentMode`, `RatHidePose.Hiding`, `RatController.Footstep` | Steps (falls back to distance if the walk sends no events), jump, land, squeaks, pick up, put down, heavy grab, drag loop, climb scratches, hide rustle |
 | `ImpactAudio` | RatMechanics `Audio` | `NoiseSystem.Impact` (every impact after the start grace) | Light / medium / heavy set for the prop's `NoiseMaker.material`; crack / shatter layer for glass and ceramic at loud speed |
 | `HomeownerAudio` | RatMechanics `Audio` | `Homeowner.PhaseChanged`, `PhaseProgress`, `HomeownerShadow.stepRate` | Footsteps on the shadow's step beat (wood far, tile near, getting louder / quieter), light switch on / off, music duck during a visit |
-| `GameplayAudio` | RatMechanics `Audio` | `GameRun.StateChanged`, `Delivered`, `TimeLeft` | Delivery chime and nibble, ticks over the last 30 s, caught sting or morning rooster and birds, win jingle, game over stinger, fridge-hum ambience |
+| `GameplayAudio` | RatMechanics `Audio` | `GameRun.StateChanged`, `Delivered`, `TimeLeft` | Delivery chime and nibble, ticks over the last 30 s, caught sting or morning rooster and birds, win jingle, game over stinger |
 | `SceneMusic` | Each scene | Scene start | Its track; the same track keeps playing across scenes, a different one crossfades |
 | `UIButtonFeel`, `UIPopup`, `SegmentedToggle`, `SliderSound`, `StarRow`, `TitleScreen` | UI | UI events | Shared `UiSounds`: hover, click, confirm, back, toggle on/off, slider tick, popup open/close, dive whoosh, star chimes |
 

@@ -14,8 +14,8 @@ namespace RatGame.EditorTools
     /// - One SfxCue per sound event in Audio/Cues/(group)/, with its clips, level, pitch spread, 2D/3D and repeat limits.
     ///   The table below is the one place where relative levels are set (the files themselves are levelled per category).
     /// - The UiSounds asset used by every button and popup.
-    /// - RatMechanics: an "Audio" object with GameplayAudio, HomeownerAudio, ImpactAudio and the gameplay music, the
-    ///   fridge ambience, and an impact material on every NoiseMaker.
+    /// - RatMechanics: an "Audio" object with GameplayAudio, HomeownerAudio, ImpactAudio and the gameplay music, and an
+    ///   impact material on every NoiseMaker.
     /// - The Rat prefab: RatAudio.
     /// Re-running updates the cues in place (their GUIDs stay), so hand-tuned cue values are overwritten: tune them here.
     /// </summary>
@@ -166,10 +166,6 @@ namespace RatGame.EditorTools
             run.morningBirds = Cue(j, "MorningBirds", "Jingles/jingle_morning_birds", AudioBus.Ambience, 0.5f, cooldown: 1f, voices: 1, pitchJitter: 0f);
             run.win = Cue(j, "Win", "Jingles/jingle_win", AudioBus.Ui, 0.8f, cooldown: 1f, voices: 1, pitchJitter: 0f);
             run.lose = Cue(j, "Lose", "Jingles/jingle_lose", AudioBus.Ui, 0.75f, cooldown: 1f, voices: 1, pitchJitter: 0f);
-            run.ambience = Cue("Ambience", "FridgeHum", "Ambience/amb_fridge_hum_loop", AudioBus.Ambience, 0.6f, 0.7f, cooldown: 0f, voices: 1,
-                loop: true, minDistance: 6f, maxDistance: 45f);
-            var fridge = GameObject.Find("Fridge");
-            run.ambienceSource = fridge != null ? fridge.transform : null;
 
             var owner = root.AddComponent<HomeownerAudio>();
             const string h = "World/Homeowner/";
