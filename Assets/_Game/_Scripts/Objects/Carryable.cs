@@ -31,6 +31,10 @@ namespace RatGame
         {
             Body = GetComponent<Rigidbody>();
             _colliders = GetComponentsInChildren<Collider>();
+            // Small, thin things (a plate, a teacup) need a firmer solve, or a bump or a drop can push them into the counter.
+            // (Swept collisions are not used: with the art's overlapping props they fling things across the room.)
+            Body.solverIterations = Mathf.Max(Body.solverIterations, 12);
+            Body.solverVelocityIterations = Mathf.Max(Body.solverVelocityIterations, 4);
 
             bool any = false;
             Bounds b = default;
@@ -76,6 +80,13 @@ namespace RatGame
             IsHeld = true;
             Body.isKinematic = true;
             SetCollidersEnabled(false);
+        }
+
+        /// <summary>Lets a carryable that was waiting where the art placed it (held still) move freely.</summary>
+        public void MakeLoose()
+        {
+            if (!Body.isKinematic) return;
+            Body.isKinematic = false;
         }
 
         public void EndCarry()

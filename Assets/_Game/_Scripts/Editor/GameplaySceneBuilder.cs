@@ -160,7 +160,7 @@ namespace RatGame.EditorTools
             // The CharacterController scales its radius and height with the transform, but not its skin and step.
             var cc = rat.GetComponent<CharacterController>();
             cc.skinWidth = 0.05f * S; // same share of the radius as the greybox
-            cc.stepOffset = 0.3f * S;
+            cc.stepOffset = 0.02f; // low: the rat walks into cups and small plates (pushing them) instead of onto them
             cc.minMoveDistance = 0f;
 
             var exposure = rat.GetComponent<RatExposure>();
@@ -286,12 +286,15 @@ namespace RatGame.EditorTools
             shadow.rat = rat;
             // On the back wall, facing the camera.
             shadow.transform.SetPositionAndRotation(new Vector3(-1f, 1f, 2.87f), Quaternion.Euler(0f, 180f, 0f));
-            shadow.transform.localScale = new Vector3(7f * S, 12.5f * S, 1f);
-            shadow.height = 12.5f * S;
+            const float shadowHeight = 2.8f; // a full-size person on the wall, clearly visible behind the rat
+            shadow.transform.localScale = new Vector3(shadowHeight * 7f / 12.5f, shadowHeight, 1f);
+            shadow.height = shadowHeight;
+            shadow.maxAlpha = 0.9f;
+            shadow.onSurfaceBehindRat = true; // the close camera rarely sees the back wall above the counters
             shadow.feetBelowRat = 1.6f * S;
             shadow.stepBob = 0.25f * S;
             shadow.leaveDistance = 8f * S;
-            float half = 3.5f * S;
+            float half = shadowHeight * 3.5f / 12.5f;
             shadow.minX = -5.82f + half;
             shadow.maxX = 3.05f - half;
             shadow.tallFurniture = new[] { new Vector2(-5.61f, -4.59f) }; // the fridge
@@ -396,6 +399,7 @@ namespace RatGame.EditorTools
                     UseMeshColliders(t.gameObject, true);
                     bool free = Settle(t.gameObject, env);
                     var go = Wrap(t.gameObject);
+                    BakePropCollider(go);
                     var body = go.AddComponent<Rigidbody>();
                     body.mass = 0.05f;
                     body.interpolation = RigidbodyInterpolation.Interpolate;
@@ -461,6 +465,47 @@ namespace RatGame.EditorTools
             return wrapper;
         }
 
+        const string ColliderMeshFolder = "Assets/_Game/Art/Generated/PropColliders";
+
+        /// <summary>
+        /// Gives a moving prop a collision shape that matches what is drawn. The art meshes are stored at a hundredth of
+        /// their size and scaled up 100x; Unity cooks a convex shape at the stored size, where small details merge, so a
+        /// 15 cm glass got a 6 cm shape and sank into the counter (and the towel roll's failed and fell through the floor).
+        /// The mesh is copied at its real size, in the physics object's own space, saved as an asset and used instead.
+        /// </summary>
+        public static MeshCollider BakePropCollider(GameObject body)
+        {
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach (var mf in body.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                int start = vertices.Count;
+                foreach (var v in mf.sharedMesh.vertices)
+                    vertices.Add(body.transform.InverseTransformPoint(mf.transform.TransformPoint(v)));
+                foreach (int i in mf.sharedMesh.triangles) triangles.Add(start + i);
+            }
+            if (vertices.Count < 4) return null;
+
+            var mesh = new Mesh { name = body.name + "_Collider" };
+            if (vertices.Count > 65000) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+
+            System.IO.Directory.CreateDirectory(ColliderMeshFolder);
+            string safe = string.Concat(body.name.Select(ch => char.IsLetterOrDigit(ch) || ch == '_' ? ch : '_'));
+            string path = AssetDatabase.GenerateUniqueAssetPath($"{ColliderMeshFolder}/{safe}.asset");
+            AssetDatabase.CreateAsset(mesh, path);
+
+            foreach (var c in body.GetComponentsInChildren<Collider>(true))
+                if (!c.isTrigger) Object.DestroyImmediate(c);
+            var collider = body.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            collider.convex = true;
+            return collider;
+        }
+
         static void MakePhysical(GameObject art, PropKind kind, float mass, bool kinematic)
         {
             if (kind == PropKind.Static) return;
@@ -469,10 +514,13 @@ namespace RatGame.EditorTools
             foreach (var mc in art.GetComponentsInChildren<MeshCollider>()) mc.convex = true;
 
             var go = Wrap(art);
+            BakePropCollider(go);
             var body = GetOrAdd<Rigidbody>(go);
             body.mass = mass;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.Discrete; // speculative contacts report impacts at ~0 m/s, so nothing would ever be loud
+            // Discrete: speculative contacts report impacts at ~0 m/s (nothing would be loud), and swept ones fling the art's
+            // overlapping props across the room.
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
             body.isKinematic = kinematic;
 
             var noise = GetOrAdd<NoiseMaker>(go);

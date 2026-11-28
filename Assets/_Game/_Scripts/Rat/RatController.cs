@@ -43,7 +43,12 @@ namespace RatGame
         public float walkClipSpeed = 2f;
 
         [Header("Bumping loose props")]
+        [Tooltip("Speed a bumped prop is given at least, in rat heights/s. Walking into it pushes it at the rat's own speed")]
         public float pushPower = 2.5f;
+        [Tooltip("Bumped props get a little more than the rat's speed, so they move ahead of it instead of being walked into")]
+        public float pushSpeedShare = 1.15f;
+        [Tooltip("How much a bump tips a prop over (0 slides it, 1 pushes it where it was touched, toppling tall cups)")]
+        [Range(0f, 1f)] public float tipping = 0.6f;
         [Tooltip("Rigidbodies heavier than this are never moved by bumping (heavy objects need a grip)")]
         public float pushMaxMass = 5f;
 
@@ -262,14 +267,35 @@ namespace RatGame
 
         // ---- physics bumping --------------------------------------------------------------------------
 
+        /// <summary>
+        /// Walking into a loose prop (a cup, a small plate, a towel roll) pushes it ahead of the rat, no grip needed, and
+        /// tips it when touched high up. A carryable waiting where the art placed it (held still) comes loose when bumped.
+        /// Pushed props fall off edges and make noise like any other: they are the clutter that makes the kitchen hard.
+        /// </summary>
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
             Rigidbody body = hit.collider.attachedRigidbody;
-            if (body == null || body.isKinematic || body.mass > pushMaxMass) return;
+            if (body == null || body.mass > pushMaxMass) return;
             if (hit.moveDirection.y < -0.3f) return; // standing on it, not bumping it
 
+            if (body.isKinematic)
+            {
+                var item = body.GetComponent<Carryable>();
+                if (item == null || item.IsHeld) return;
+                item.MakeLoose(); // knocked loose
+            }
+
             Vector3 push = new Vector3(hit.moveDirection.x, 0f, hit.moveDirection.z);
-            body.linearVelocity = push * (pushPower * Size);
+            if (push.sqrMagnitude < 1e-6f) return;
+            push.Normalize();
+            float speed = Mathf.Max(pushPower * Size, _horizontalVelocity.magnitude * pushSpeedShare);
+            float along = Vector3.Dot(body.linearVelocity, push);
+            if (along >= speed) return; // already moving away faster than the rat
+            Vector3 change = push * (speed - along);
+
+            // Pushed partly at the touch point (tips tall things over), partly at the middle (slides them).
+            body.AddForceAtPosition(change * tipping, hit.point, ForceMode.VelocityChange);
+            body.AddForce(change * (1f - tipping), ForceMode.VelocityChange);
         }
 
         // ---- animation events from the Starter Assets clips (feel only, A-7) ---------------------------

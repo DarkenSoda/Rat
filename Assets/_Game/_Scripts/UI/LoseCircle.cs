@@ -17,7 +17,7 @@ namespace RatGame
         static readonly int AspectId = Shader.PropertyToID("_Aspect");
 
         public Transform rat;
-        [Tooltip("Center of the circle above the rat's feet")]
+        [Tooltip("Center of the circle above the rat's feet, in rat heights (scaled by RatSize)")]
         public float ratCenterHeight = 0.5f;
 
         [Header("Timing in seconds")]
@@ -90,7 +90,7 @@ namespace RatGame
         {
             var cam = Camera.main;
             if (cam == null || rat == null) return new Vector2(0.5f, 0.5f);
-            return cam.WorldToViewportPoint(rat.position + Vector3.up * ratCenterHeight);
+            return cam.WorldToViewportPoint(rat.position + Vector3.up * (ratCenterHeight * RatSize.Of(rat)));
         }
     }
 }
