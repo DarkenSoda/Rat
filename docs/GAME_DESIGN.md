@@ -340,7 +340,7 @@ A-2, A-3, A-4, A-7, A-9, A-11 and A-12 were confirmed as written on 2026-11-25. 
 | A-8 | Cheese that leaves the playable area returns to its start position |
 | A-9 | **Confirmed.** The leaving phase is about 2 s. The circle holds on the rat about 2 s |
 | A-10 | With several targets in reach, LMB takes the one the rat faces. Edges and surfaces only with empty hands |
-| A-11 | **Confirmed.** The HUD shows a cheese counter (0/5) beside the timer and eye. Play Again skips the intro |
+| A-11 | **Confirmed.** The HUD shows a cheese counter (0/5) beside the timer and eye. Play Again (now Retry on the win screen) skips the intro |
 | A-12 | **Confirmed.** The fifth delivery wins at once, even during a visit. 0:00 loses at once |
 | A-13 | One cheese each on table, countertop, wall shelves, refrigerator and blocked area |
 

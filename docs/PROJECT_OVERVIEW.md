@@ -30,15 +30,15 @@ Anything that does not serve these goals is outside the jam scope. The list of e
 | Third Person Starter Assets | 2.0.2 | **To be imported by the user** |
 
 - Code uses plain Unity components. The earlier Command, EventBus and VContainer code was removed on purpose.
-- UniTask, LitMotion, Alchemy and UniText are installed and optional. No other packages are to be added without a clear reason.
+- LitMotion is used for all UI motion (since 2026-11-28). UniTask, Alchemy and UniText are installed and optional. No other packages are to be added without a clear reason.
 - Platform: Windows first, web as a stretch goal. Keyboard and mouse.
-- All art and audio is made by the team. Rat animation clips may come from Mixamo.
+- Models and textures are made by the team; UI art by the team's designer. Rat animation clips may come from Mixamo. Audio comes from free libraries with verified licenses ([AUDIO_ASSETS.md](AUDIO_ASSETS.md)); the UI font is Rubik (OFL).
 
 ## Repository layout
 
 | Path | Content |
 |---|---|
-| `Assets/_Game/` | The game: `_Scripts` (empty), Art, Audio, Prefabs, Scenes, ScriptableObjects, Settings |
+| `Assets/_Game/` | The game: `_Scripts`, Art (UI art, atlases and fonts under `Art/UI`), Audio (files and cues), Prefabs, Resources (RatSystems), Scenes (Title, MainMenu, RatMechanics), Settings |
 | `Assets/External Assets/` | Third-party editor tools |
 | `docs/` | These documents. Outside `Assets`, so Unity does not import them |
 
@@ -62,5 +62,7 @@ Anything that does not serve these goals is outside the jam scope. The list of e
 | [GAME_DESIGN.md](GAME_DESIGN.md) | Rules, numbers, assumptions, open questions |
 | [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md) | Which system does what and how they connect |
 | [CONTROLS_AND_UI.md](CONTROLS_AND_UI.md) | Inputs, HUD, screens, lose sequence |
+| [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md) | How the screens, transitions, import settings and fonts are built |
+| [AUDIO_ASSETS.md](AUDIO_ASSETS.md) | Every audio file: source, author, license, edits |
 | [TODO.md](TODO.md) | Tasks by priority and system |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | What exists today, risks, known issues |

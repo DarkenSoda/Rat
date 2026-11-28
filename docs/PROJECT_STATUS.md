@@ -1,8 +1,8 @@
 # Project Status
 
-Last updated: **2026-11-25**. Update this file at the end of each jam day.
+Last updated: **2026-11-28**. Update this file at the end of each jam day.
 
-**Stage:** Day 2 gameplay is in. The greybox run can be won and lost. Art, audio, animation, intro and main menu are next.
+**Stage:** Gameplay, UI screens, scene transitions and audio are in. Kitchen art, the 3D menu background, the intro camera and a Windows build are next.
 
 ## Completed
 

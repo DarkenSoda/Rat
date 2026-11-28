@@ -19,8 +19,9 @@ What each system is responsible for and how they connect. Rules and numbers are 
 | Cheese and Terrier | Cheese positions, delivery, count, returning lost cheese, terrier safe area | Carry | Game Flow, UI, Exposure | [12](GAME_DESIGN.md#12-game-flow) |
 | Camera | Follow, depth zoom, vertical tracking, intro framing | Movement, Climb, Game Flow | - | [6](GAME_DESIGN.md#6-camera-behavior) |
 | Animation | Playing the right clip for the rat's state | All rat systems | - | [5](GAME_DESIGN.md#5-character-mechanics-and-animations) |
-| UI | HUD, menus, lose circle | Timer, Cheese, Exposure, Game Flow | Game Flow | [CONTROLS_AND_UI.md](CONTROLS_AND_UI.md) |
-| Audio | Playing sounds for events from the other systems | All | - | [15](GAME_DESIGN.md#15-audio-requirements) |
+| UI | HUD, menus, tutorial, win and game over panels, lose circle | Timer, Cheese, Exposure, Game Flow | Game Flow | [CONTROLS_AND_UI.md](CONTROLS_AND_UI.md), [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md) |
+| Scene Transition | Every scene change: block input, load, fade through black, reveal | Game Flow, UI | UI, Audio | [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md#scene-transitions) |
+| Audio | Playing sounds for events from the other systems; music; player volume settings | All | - | [15](GAME_DESIGN.md#15-audio-requirements), [Audio](#audio) below |
 
 ## How they connect
 
@@ -58,19 +59,48 @@ Two rules keep this manageable for a jam:
 
 ```mermaid
 stateDiagram-v2
-  [*] --> MainMenu
+  [*] --> Title
+  Title --> MainMenu: Start (rat-hole dive)
   MainMenu --> Intro: Play
-  Intro --> Playing: intro finished
+  Intro --> Playing: Got it! (tutorial closed)
   Playing --> Won: all cheese delivered
   Playing --> LoseSequence: caught or morning
   LoseSequence --> GameOver: screen black
   GameOver --> Playing: Retry
-  GameOver --> MainMenu
-  Won --> Playing: Play Again
-  Won --> MainMenu
+  GameOver --> MainMenu: Home
+  Won --> Playing: Retry
+  Won --> MainMenu: Home
 ```
 
-The player has control only in Playing.
+The player has control only in Playing. In code: `GameRun.State` (`RunState.Intro` while the tutorial is up; `BeginPlay()` hands over control and starts the timer). `SceneFlow.PlayIntroOnNextRun` is set by Play and read once by GameRun, so Retry skips the tutorial. Title and Main Menu are their own scenes; every scene change goes through `SceneTransition`.
+
+## Session systems
+
+`RatSystems` instantiates `Resources/RatSystems.prefab` before the first scene loads and keeps it for the whole session. It holds:
+
+| Component | Job |
+|---|---|
+| `SceneTransition` | `Load(scene, outro)` and `Reload()`: input blocked, next scene loaded with activation held, fade to black (or a custom outro such as the title dive), switch, fade in. Requests during a transition are ignored. Events: `Started`, `Revealing`, `Finished` |
+| `AudioManager` | Pooled AudioSources for all sound cues, two music sources that crossfade, music ducking, player volumes from `AudioPrefs` |
+
+Any scene can be played straight from the Editor and still gets both.
+
+## Audio
+
+Sounds are `SfxCue` assets (clips plus level, pitch spread, 2D/3D, cooldown and voice limit) in `Assets/_Game/Audio/Cues/`, built by `Rat / Audio / Build Audio` (`RatAudioBuilder`, the one place where levels are set). Code plays cues through `AudioManager`, never clips. The cooldown and voice limit per cue stop repeated events from stacking.
+
+Audio listens to the other systems; no gameplay system calls audio, except `RatController` raising a `Footstep` event from its animation event.
+
+| Component | Where | Listens to | Plays |
+|---|---|---|---|
+| `RatAudio` | Rat prefab | Rat state: `Grounded`, `RatGrip.Held` / `HeavyReady` / pick-up and put-down progress, `HeavyIntent`, `RatClimb.CurrentMode`, `RatHidePose.Hiding`, `RatController.Footstep` | Steps (falls back to distance if the walk sends no events), jump, land, squeaks, pick up, put down, heavy grab, drag loop, climb scratches, hide rustle |
+| `ImpactAudio` | RatMechanics `Audio` | `NoiseSystem.Impact` (every impact after the start grace) | Light / medium / heavy set for the prop's `NoiseMaker.material`; crack / shatter layer for glass and ceramic at loud speed |
+| `HomeownerAudio` | RatMechanics `Audio` | `Homeowner.PhaseChanged`, `PhaseProgress`, `HomeownerShadow.stepRate` | Footsteps on the shadow's step beat (wood far, tile near, getting louder / quieter), light switch on / off, music duck during a visit |
+| `GameplayAudio` | RatMechanics `Audio` | `GameRun.StateChanged`, `Delivered`, `TimeLeft` | Delivery chime and nibble, ticks over the last 30 s, caught sting or morning rooster and birds, win jingle, game over stinger, fridge-hum ambience |
+| `SceneMusic` | Each scene | Scene start | Its track; the same track keeps playing across scenes, a different one crossfades |
+| `UIButtonFeel`, `UIPopup`, `SegmentedToggle`, `SliderSound`, `StarRow`, `TitleScreen` | UI | UI events | Shared `UiSounds`: hover, click, confirm, back, toggle on/off, slider tick, popup open/close, dive whoosh, star chimes |
+
+New events added for audio: `NoiseSystem.Impact`, `RatController.Footstep`. New field: `NoiseMaker.material` (set from the object's name by the scene builder).
 
 ## State: rat
 

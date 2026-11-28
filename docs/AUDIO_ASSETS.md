@@ -3,6 +3,7 @@
 This document lists every audio file in `Assets/_Game/Audio`, where it came from, its license and what was done to it.
 All files are third-party. None of them is a placeholder.
 The license texts are in `Assets/_Game/Audio/LICENSES/`.
+The game plays these files through sound cues in `Assets/_Game/Audio/Cues/`, built by `Rat / Audio / Build Audio`; which cue fires when is in [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#audio).
 
 ## Summary
 
