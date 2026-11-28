@@ -284,25 +284,28 @@ namespace RatGame.EditorTools
             var shadow = stealth.GetComponentInChildren<HomeownerShadow>(true);
             var rat = Root("Rat").transform;
             shadow.rat = rat;
-            // On the back wall, facing the camera.
+            // On the front wall (the window wall), facing into the room. Placed at the rat when a visit starts.
             shadow.transform.SetPositionAndRotation(new Vector3(-1f, 1f, 2.87f), Quaternion.Euler(0f, 180f, 0f));
-            const float shadowHeight = 2.8f; // a full-size person on the wall, clearly visible behind the rat
-            shadow.transform.localScale = new Vector3(shadowHeight * 7f / 12.5f, shadowHeight, 1f);
-            shadow.height = shadowHeight;
+            shadow.transform.localScale = new Vector3(7f / 12.5f, 1f, 1f); // keeps the picture's aspect
+            var frontWall = new List<Collider>();
+            foreach (string n in new[] { "Walls/wall.001 (1)", "Walls/window_wall.005", "Walls/wall.001" })
+            {
+                var w = GameObject.Find(n);
+                var col = w != null ? w.GetComponent<Collider>() : null;
+                if (col != null) frontWall.Add(col);
+                else _report.Add($"WARNING: front wall part '{n}' has no collider; the homeowner shadow skips it");
+            }
+            shadow.frontWall = frontWall.ToArray();
+            shadow.humanToRat = 12f; // a person next to the rat
             shadow.maxAlpha = 0.9f;
-            shadow.onSurfaceBehindRat = true; // the close camera rarely sees the back wall above the counters
-            shadow.feetBelowRat = 1.6f * S;
             shadow.stepBob = 0.25f * S;
             shadow.leaveDistance = 8f * S;
-            float half = shadowHeight * 3.5f / 12.5f;
-            shadow.minX = -5.82f + half;
-            shadow.maxX = 3.05f - half;
             shadow.tallFurniture = new[] { new Vector2(-5.61f, -4.59f) }; // the fridge
             EditorUtility.SetDirty(shadow);
 
             if (Object.FindObjectsByType<StealthLighting>(FindObjectsSortMode.None).Length == 0)
                 _report.Add("WARNING: no StealthLighting in the scene; run Rat / Stealth / Set Up Stealth Lights");
-            _report.Add($"Noise: loud from {4.5f * Mathf.Sqrt(S):0.00} m/s; homeowner shadow on the back wall");
+            _report.Add($"Noise: loud from {4.5f * Mathf.Sqrt(S):0.00} m/s; homeowner shadow on the front wall");
         }
 
         // ---- furniture --------------------------------------------------------------------------------------------

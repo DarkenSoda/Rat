@@ -3,8 +3,10 @@ using UnityEngine;
 namespace RatGame
 {
     /// <summary>
-    /// The homeowner's silhouette on the back wall, behind wherever the rat is so it is always in view.
-    /// It fades in and grows during the warning, stays while the lights are on, and slides away while leaving.
+    /// The homeowner's silhouette, cast on the front wall at the rat's side-to-side position when a visit starts.
+    /// It stands on the floor at the bottom of the wall, is the size of a person next to the rat, and stays where it
+    /// appeared for the whole visit (it does not follow the rat). It fades in and grows during the warning, stays while
+    /// the lights are on, and slides away while leaving.
     /// A flat picture only: it casts nothing and blocks no rays.
     /// </summary>
     [RequireComponent(typeof(MeshRenderer))]
@@ -14,17 +16,18 @@ namespace RatGame
 
         public Transform rat;
 
-        [Header("Placement on the wall")]
-        [Tooltip("Keeps the whole silhouette on the wall")]
-        public float minX = -28f;
-        public float maxX = 36f;
-        public float followSmoothTime = 0.4f;
-        [Tooltip("Silhouette height on the wall. Sized so the head stays in view at the close camera")]
-        public float height = 5.4f;
-        [Tooltip("The silhouette's feet sit this far below the rat, so it is cast at the rat's level on the wall")]
-        public float feetBelowRat = 1.6f;
-        [Tooltip("Furniture tall enough to cover the silhouette (min X, max X). It stands beside these instead of behind them")]
-        public Vector2[] tallFurniture = { new Vector2(25.5f, 30.5f) };
+        [Header("Placement on the front wall")]
+        [Tooltip("The colliders of the front wall. The silhouette is only ever cast on these")]
+        public Collider[] frontWall;
+        [Tooltip("Silhouette height as a multiple of the rat's height (a person is about 12 rats tall)")]
+        public float humanToRat = 12f;
+        [Tooltip("Gap kept in front of the wall face")]
+        public float wallGap = 0.01f;
+        [Tooltip("The floor is looked for up to this far above the bottom of the wall")]
+        public float floorBand = 0.3f;
+        [Tooltip("Furniture standing against the wall and tall enough to cover the silhouette (min X, max X). " +
+                 "It stands beside these instead of behind them")]
+        public Vector2[] tallFurniture = { };
 
         [Header("Look")]
         [Range(0f, 1f)] public float maxAlpha = 0.7f;
@@ -33,43 +36,22 @@ namespace RatGame
         [Tooltip("Steps per second while walking")]
         public float stepRate = 1.6f;
         public float stepBob = 0.25f;
-        [Tooltip("How far it slides sideways while leaving")]
+        [Tooltip("How far it slides along the wall while leaving")]
         public float leaveDistance = 8f;
-
-        [Header("Cast on what is behind the rat")]
-        [Tooltip("Shows the silhouette on whatever surface is right behind the rat as the camera sees it (a cabinet front, " +
-                 "the wall, the fridge), facing the camera and sized to the view, instead of high on the back wall where a " +
-                 "close camera does not see it")]
-        public bool onSurfaceBehindRat;
-        [Tooltip("How far behind the rat to look for a surface")]
-        public float surfaceSearch = 3f;
-        [Tooltip("Gap kept in front of that surface")]
-        public float surfaceGap = 0.02f;
-        [Tooltip("Share of the view's height the silhouette fills")]
-        [Range(0.3f, 1.2f)] public float viewFill = 0.92f;
-        [Tooltip("Moves the silhouette to the side of the view (share of the view's width; negative is left), so neither " +
-                 "the rat nor the timer at the top covers it")]
-        [Range(-0.5f, 0.5f)] public float sideOfView = -0.22f;
-        [Tooltip("What the silhouette can be cast on. Ignore Raycast (invisible barriers) never")]
-        public LayerMask surfaces = Physics.DefaultRaycastLayers & ~(1 << 2);
 
         MeshRenderer _renderer;
         Material _material;
-        Vector3 _restPosition;
-        Vector3 _fullScale;
-        float _x, _xVelocity, _feetY;
-        RatExposure _ratExposure;
-        bool _shown;
-        Vector3 _surface, _surfaceVelocity;
+        float _aspect = 0.56f;
+        bool _placed;
+        Vector3 _feet;      // on the wall face, at floor level
+        float _height;      // full height in world units
         readonly RaycastHit[] _hits = new RaycastHit[16];
 
         void Awake()
         {
             _renderer = GetComponent<MeshRenderer>();
             _material = _renderer.material;
-            _restPosition = transform.position;
-            float aspect = transform.localScale.x / Mathf.Max(0.01f, transform.localScale.y);
-            _fullScale = new Vector3(height * aspect, height, transform.localScale.z);
+            _aspect = transform.localScale.x / Mathf.Max(0.01f, transform.localScale.y);
             _renderer.enabled = false;
         }
 
@@ -82,33 +64,17 @@ namespace RatGame
         {
             var owner = Homeowner.Instance;
             bool show = owner != null && owner.Visiting && rat != null;
-            _renderer.enabled = show;
             if (!show)
             {
-                _shown = false;
+                _renderer.enabled = false;
+                _placed = false;
                 return;
             }
 
-            if (_ratExposure == null) _ratExposure = rat.GetComponent<RatExposure>();
-            float wantedX = VisibleX(rat.position.x);
-            float wantedFeet = Mathf.Max(0f, rat.position.y - feetBelowRat);
-            if (!_shown)
-            {
-                _x = wantedX;
-                _feetY = wantedFeet;
-                _xVelocity = 0f;
-                _shown = true;
-            }
-            else if (_ratExposure != null && _ratExposure.Hidden)
-            {
-                // The homeowner does not track a hidden rat: the silhouette holds still until it is exposed again.
-                _xVelocity = 0f;
-            }
-            else
-            {
-                _x = Mathf.SmoothDamp(_x, wantedX, ref _xVelocity, followSmoothTime);
-                _feetY = Mathf.MoveTowards(_feetY, wantedFeet, 6f * Time.deltaTime);
-            }
+            // Placed once, where the rat is when the visit starts, then left there.
+            if (!_placed) _placed = Place();
+            _renderer.enabled = _placed;
+            if (!_placed) return;
 
             float t = owner.PhaseProgress;
             float alpha = 1f, scale = 1f, slide = 0f;
@@ -130,18 +96,10 @@ namespace RatGame
 
             float bob = walking ? Mathf.Abs(Mathf.Sin(Time.time * Mathf.PI * stepRate)) * stepBob : 0f;
 
-            if (onSurfaceBehindRat && Camera.main != null)
-            {
-                PlaceOnSurfaceBehindRat(Camera.main, scale, slide, bob);
-                Color sc = _material.GetColor(BaseColor);
-                sc.a = alpha * maxAlpha;
-                _material.SetColor(BaseColor, sc);
-                return;
-            }
-
-            // Scale from the floor up, so the feet stay put.
-            transform.localScale = new Vector3(_fullScale.x * scale, _fullScale.y * scale, _fullScale.z);
-            transform.position = new Vector3(_x + slide, _feetY + _fullScale.y * 0.5f * scale + bob, _restPosition.z);
+            // Scale from the floor up, so the feet stay on the floor.
+            float h = _height * scale;
+            transform.localScale = new Vector3(h * _aspect, h, transform.localScale.z);
+            transform.position = _feet + Vector3.right * slide + Vector3.up * (h * 0.5f + bob);
 
             Color c = _material.GetColor(BaseColor);
             c.a = alpha * maxAlpha;
@@ -149,65 +107,69 @@ namespace RatGame
         }
 
         /// <summary>
-        /// On the first surface behind the rat along the camera's line to it, facing the camera, filling most of the view's
-        /// height from its bottom up (so the whole figure is in frame). Follows the rat smoothly; holds still while the rat
-        /// is hidden, like the wall silhouette.
+        /// Finds the spot on the front wall level with the rat (kept fully on the wall and clear of tall furniture),
+        /// the wall face there, and the floor at its bottom.
         /// </summary>
-        void PlaceOnSurfaceBehindRat(Camera cam, float scale, float slide, float bob)
+        bool Place()
         {
-            Vector3 camPos = cam.transform.position;
-            Vector3 ratCentre = rat.position + Vector3.up * (0.5f * RatSize.Of(rat));
-            Vector3 dir = ratCentre - camPos;
-            float toRat = dir.magnitude;
-            dir /= Mathf.Max(toRat, 1e-4f);
+            if (frontWall == null || frontWall.Length == 0) return false;
 
-            Vector3 wanted = ratCentre + dir * surfaceSearch;
-            int count = Physics.RaycastNonAlloc(ratCentre + dir * 0.05f, dir, _hits, surfaceSearch, surfaces, QueryTriggerInteraction.Ignore);
-            float nearest = float.MaxValue;
-            for (int i = 0; i < count; i++)
+            _height = RatSize.Of(rat) * humanToRat;
+            float half = _height * _aspect * 0.5f;
+
+            // The wall's extent along X and its bottom.
+            var bounds = new Bounds();
+            bool any = false;
+            foreach (var w in frontWall)
             {
-                var c = _hits[i].collider;
-                if (c.transform.IsChildOf(rat) || c.attachedRigidbody != null) continue; // not the rat or loose props
-                if (_hits[i].distance < nearest) { nearest = _hits[i].distance; wanted = _hits[i].point - dir * surfaceGap; }
+                if (w == null) continue;
+                if (!any) { bounds = w.bounds; any = true; }
+                else bounds.Encapsulate(w.bounds);
             }
+            if (!any) return false;
 
-            bool hidden = _ratExposure != null && _ratExposure.Hidden;
-            if (!_shown || _surface == Vector3.zero) { _surface = wanted; _surfaceVelocity = Vector3.zero; }
-            else if (!hidden) _surface = Vector3.SmoothDamp(_surface, wanted, ref _surfaceVelocity, followSmoothTime);
-
-            // Size it to the view at that depth, standing on the bottom of the frame.
-            Vector3 forward = cam.transform.forward;
-            float depth = Mathf.Max(0.1f, Vector3.Dot(_surface - camPos, forward));
-            float frame = 2f * depth * Mathf.Tan(cam.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            float centreY = camPos.y + forward.y / Mathf.Max(0.01f, new Vector2(forward.x, forward.z).magnitude) * new Vector2(_surface.x - camPos.x, _surface.z - camPos.z).magnitude;
-            // Standing on the floor under that spot (or the bottom of the view if that is higher), head inside the view.
-            float bottom = centreY - frame * 0.5f;
-            if (Physics.Raycast(new Vector3(_surface.x, _surface.y + 0.05f, _surface.z), Vector3.down, out RaycastHit floor, 3f, surfaces, QueryTriggerInteraction.Ignore))
-                bottom = Mathf.Max(bottom, floor.point.y);
-            float top = centreY + frame * 0.5f;
-            float h = Mathf.Min(height, (top - bottom) * viewFill) * scale;
-            float aspect = _fullScale.x / Mathf.Max(0.01f, _fullScale.y);
-
-            Vector3 flat = new Vector3(forward.x, 0f, forward.z);
-            if (flat.sqrMagnitude < 1e-4f) flat = Vector3.forward;
-            flat.Normalize();
-            Vector3 right = Vector3.Cross(Vector3.up, flat);
-            transform.rotation = Quaternion.LookRotation(flat);
-            transform.localScale = new Vector3(h * aspect, h, _fullScale.z);
-            float side = sideOfView * frame * cam.aspect;
-            Vector3 p = _surface + right * (side + slide * (h / Mathf.Max(0.01f, height)));
-            transform.position = new Vector3(p.x, bottom + h * 0.5f + bob, p.z);
-        }
-
-        float VisibleX(float x)
-        {
-            float half = _fullScale.x * 0.5f;
+            float minX = bounds.min.x + half, maxX = bounds.max.x - half;
+            float x = Mathf.Clamp(rat.position.x, minX, maxX);
             foreach (Vector2 f in tallFurniture)
             {
                 float left = f.x - half, right = f.y + half;
-                if (x > left && x < right) x = x - left < right - x ? left : right;
+                if (x <= left || x >= right) continue;
+                bool leftFits = left >= minX, rightFits = right <= maxX;
+                if (leftFits && (!rightFits || x - left < right - x)) x = left;
+                else if (rightFits) x = right;
             }
-            return Mathf.Clamp(x, minX, maxX);
+
+            // The wall face at that X: the quad's visible side (local -Z) faces into the room.
+            Vector3 inward = -transform.forward;
+            float midY = bounds.center.y;
+            var ray = new Ray(new Vector3(x, midY, bounds.center.z) + inward * (bounds.extents.z + 2f), -inward);
+            float nearest = float.MaxValue;
+            Collider wall = null;
+            foreach (var w in frontWall)
+            {
+                if (w != null && w.Raycast(ray, out RaycastHit hit, 10f) && hit.distance < nearest)
+                {
+                    nearest = hit.distance;
+                    wall = w;
+                }
+            }
+            if (wall == null) return false;
+            Vector3 face = ray.GetPoint(nearest) + inward * wallGap;
+
+            // Feet at the bottom of the wall: the top of the floor in front of it (not a counter above it), or the
+            // wall's own bottom edge when no floor is found.
+            float wallBottom = wall.bounds.min.y;
+            float feetY = wallBottom;
+            Vector3 down = new Vector3(face.x, wallBottom + 1f, face.z) + inward * 0.05f;
+            int count = Physics.RaycastNonAlloc(down, Vector3.down, _hits, 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                float y = _hits[i].point.y;
+                if (_hits[i].collider.attachedRigidbody == null && y < wallBottom + floorBand && y > feetY) feetY = y;
+            }
+
+            _feet = new Vector3(face.x, feetY, face.z);
+            return true;
         }
     }
 }
