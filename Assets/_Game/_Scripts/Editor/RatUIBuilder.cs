@@ -153,14 +153,10 @@ namespace RatGame.EditorTools
             settings.language = Dropdown(languageRow, f);
 
             var buttons = Group("Buttons", panel);
-            var back = ButtonImg("Button_Back", buttons, S(f, 52), 854.5f, 2435f);
+            var back = ButtonImg("Button_Back", buttons, S(f, 52), 1342f, 2435f);
             ButtonLabel(back, "Back", Bold, 150f, Ink, new Vector2(-4f, -13f));
             Feel(back, UIButtonFeel.Sound.Back);
             settings.backButton = back.GetComponent<Button>();
-            var quit = ButtonImg("Button_Quit", buttons, S(f, 58), 1837.5f, 2435f);
-            ButtonLabel(quit, "Quit", Bold, 150f, Ink, new Vector2(-18f, -10f));
-            Feel(quit);
-            settings.quitButton = quit.GetComponent<Button>();
 
             popup.stagger = new[] { musicRow, sfxRow, languageRow, buttons };
             popup.firstSelected = settings.musicToggle;

@@ -8,7 +8,7 @@ namespace RatGame
 {
     /// <summary>
     /// Settings popup: Music and Sound Effects (on/off and volume, saved in AudioPrefs), Language (English only until
-    /// localization exists), Back / close, and Quit (hidden on web). Escape or the gamepad's back button closes it.
+    /// localization exists) and Back / close. Escape or the gamepad's back button closes it.
     /// </summary>
     [RequireComponent(typeof(UIPopup))]
     public class SettingsPanel : MonoBehaviour
@@ -20,7 +20,6 @@ namespace RatGame
         public TMP_Dropdown language;
         public Button backButton;
         public Button closeButton;
-        public Button quitButton;
 
         public event Action Closed;
 
@@ -45,8 +44,6 @@ namespace RatGame
             sfxSlider.onValueChanged.AddListener(v => AudioPrefs.SfxVolume = v);
             backButton.onClick.AddListener(Close);
             closeButton.onClick.AddListener(Close);
-            quitButton.onClick.AddListener(SceneFlow.Quit);
-            quitButton.gameObject.SetActive(SceneFlow.CanQuit);
         }
 
         public void Open()
