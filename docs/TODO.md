@@ -82,7 +82,10 @@ Done when: a tester can say why they were caught or safe.
 - [x] **P0** Win and lose conditions, full restart
 - [x] **P0** HUD: timer, and the eye while the lights are on
 - [x] **P1** HUD: cheese counter (A-11)
-- [ ] **P1** Main menu, game over menu, win screen. Game over (Retry) and win (Play Again) exist; the main menu and its button on both screens are missing
+- [x] **P1** Title, main menu, settings, tutorial, game over and win screens from the designer's art (2026-11-28, [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md))
+- [ ] **P1** 3D kitchen as the title and main menu background, seen from different angles, replacing the solid placeholder colour (camera clear colour `#844131`). The title's rat-hole dive should then also move that camera into the hole
+- [ ] **P2** Designer: re-export tutorial picture `Tutorial Screen/Asset 18` without the painted "05:00" (a patch with live "07:00" covers it today)
+- [ ] **P2** Language dropdown: only English until Localization is added
 - [x] **P1** Lose sequence with the closing circle
 - [ ] **P1** Intro sequence, control handed over at the end
 
@@ -106,11 +109,12 @@ Done when: all 5 cheese can be returned inside the run time by someone who knows
 
 Until the rat is ready, use a placeholder character so gameplay work is not blocked.
 
-## Audio (made by the team)
+## Audio (sourced, see [AUDIO_ASSETS.md](AUDIO_ASSETS.md))
 
-- [ ] **P0** Impact sounds and homeowner footsteps
-- [ ] **P1** Light switch, cheese, rat actions, menus, win and lose
-- [ ] **P1** Night ambience and background music
+- [x] **P0** Impact sounds and homeowner footsteps
+- [x] **P1** Light switch, cheese, rat actions, menus, win and lose
+- [x] **P1** Night ambience and background music
+- [ ] **P1** Listen to every sound group by ear and swap or retune cues (picks were chosen by measurement, not by ear); levels live in `RatAudioBuilder`
 
 ## Build
 

@@ -12,9 +12,9 @@ using UnityEngine.UI;
 namespace RatGame.EditorTools
 {
     /// <summary>
-    /// Adds Day 2 to RatMechanics: noise, homeowner, ceiling light, exposure, HUD and end screens.
+    /// Adds Day 2 to RatMechanics: noise, homeowner, ceiling light, exposure, and the gameplay UI prefab.
     /// Works on the existing scene and keeps everything else in it. Re-running replaces only its own roots
-    /// ("Stealth", "UI", "EventSystem") and adds what is missing elsewhere; tuned values on existing components stay.
+    /// ("Stealth", "GameplayUI", "Audio", "EventSystem") and adds what is missing elsewhere; tuned values on existing components stay.
     /// Menu: Rat / Add Stealth and UI. The full greybox rebuild calls it too.
     /// </summary>
     public static class RatStealthBuilder
@@ -48,7 +48,7 @@ namespace RatGame.EditorTools
         /// <summary>Adds Day 2 to the open scene. Saving is up to the caller.</summary>
         public static void Apply()
         {
-            foreach (string n in new[] { "Stealth", "UI", "EventSystem" })
+            foreach (string n in new[] { "Stealth", "UI", "GameplayUI", "EventSystem" })
             {
                 var old = GameObject.Find(n);
                 if (old != null) Object.DestroyImmediate(old);
@@ -68,6 +68,7 @@ namespace RatGame.EditorTools
             BuildHomeownerShadow(stealth, rat);
 
             BuildUI(rat);
+            RatAudioBuilder.PlaceSceneAudio();
         }
 
         // ---- rat ----------------------------------------------------------------------------------------
@@ -136,7 +137,7 @@ namespace RatGame.EditorTools
                 // Small props are light objects: the rat can clear them off a path.
                 bool heavy = go.GetComponent<HeavyObject>() != null;
                 if (!heavy && go.GetComponent<Carryable>() == null) go.AddComponent<Carryable>();
-                if (go.GetComponent<NoiseMaker>() == null) go.AddComponent<NoiseMaker>();
+                if (go.GetComponent<NoiseMaker>() == null) go.AddComponent<NoiseMaker>().material = NoiseMaker.GuessMaterial(go.name);
             }
         }
 
@@ -209,144 +210,15 @@ namespace RatGame.EditorTools
 
         // ---- UI -------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// The gameplay UI is the designed GameplayUI prefab (RatUIBuilder, Rat / UI / Build UI). This places it and links
+        /// it to the rat. The circle sprite and wipe material it uses are generated here if missing.
+        /// </summary>
         static void BuildUI(Transform rat)
         {
-            var canvasObject = new GameObject("UI", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-            var canvas = canvasObject.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var scaler = canvasObject.GetComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920, 1080);
-            scaler.matchWidthOrHeight = 0.5f;
-            Transform root = canvasObject.transform;
-
-            var ui = canvasObject.AddComponent<GameUI>();
-
-            // HUD: cheese top left, timer top right, eye bottom middle (CONTROLS_AND_UI.md sketch).
-            var hud = Stretch(new GameObject("HUD", typeof(RectTransform)), root);
-            ui.hud = hud.gameObject;
-            Backing("CheeseBacking", hud, new Vector2(0, 1), new Vector2(28, -24), new Vector2(290, 78));
-            Backing("TimerBacking", hud, new Vector2(1, 1), new Vector2(-28, -24), new Vector2(170, 78));
-            ui.cheese = Text("Cheese", hud, "Cheese 0/5", 44, TextAlignmentOptions.TopLeft,
-                new Vector2(0, 1), new Vector2(48, -36), new Vector2(500, 60));
-            ui.timer = Text("Timer", hud, "7:00", 52, TextAlignmentOptions.TopRight,
-                new Vector2(1, 1), new Vector2(-48, -32), new Vector2(300, 70));
-            BuildEye(hud, rat);
-
-            // Lose circle: above the HUD, below the menus.
-            var circle = Stretch(new GameObject("LoseCircle", typeof(Image), typeof(LoseCircle)), root);
-            var circleImage = circle.GetComponent<Image>();
-            circleImage.color = Color.black;
-            circleImage.material = WipeMaterial();
-            circleImage.raycastTarget = false;
-            ui.loseCircle = circle.GetComponent<LoseCircle>();
-            ui.loseCircle.rat = rat;
-
-            ui.gameOverScreen = EndScreen(root, "GameOver", "Game Over", new Color(0, 0, 0, 1), "Retry", out ui.retryButton);
-            ui.winScreen = EndScreen(root, "Win", "You Win", new Color(0.02f, 0.02f, 0.04f, 0.8f), "Play Again", out ui.playAgainButton);
-
-            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
-        }
-
-        /// <summary>Keeps the HUD text readable when the kitchen lights are on.</summary>
-        static void Backing(string name, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var image = Place(new GameObject(name, typeof(RectTransform), typeof(Image)), parent, anchor, position, size).GetComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0.4f);
-            image.raycastTarget = false;
-        }
-
-        static void BuildEye(RectTransform hud, Transform rat)
-        {
-            var eye = Place(new GameObject("Eye", typeof(RectTransform), typeof(EyeView)), hud,
-                new Vector2(0.5f, 0), new Vector2(0, 90), new Vector2(150, 80));
-            var view = eye.GetComponent<EyeView>();
-            view.rat = rat.GetComponent<RatExposure>();
-
-            var visuals = Stretch(new GameObject("Visuals", typeof(RectTransform)), eye);
-            view.visuals = visuals.gameObject;
-
-            Sprite circle = CircleSprite();
-            var lids = Stretch(new GameObject("Lids", typeof(RectTransform), typeof(Image)), visuals);
-            lids.GetComponent<Image>().sprite = circle;
-            lids.GetComponent<Image>().color = new Color(0.93f, 0.92f, 0.86f);
-            view.lids = lids;
-
-            var fill = Stretch(new GameObject("Fill", typeof(RectTransform), typeof(Image)), lids).GetComponent<Image>();
-            fill.sprite = circle;
-            fill.color = new Color(0.85f, 0.18f, 0.12f);
-            fill.type = Image.Type.Filled;
-            fill.fillMethod = Image.FillMethod.Vertical;
-            fill.fillOrigin = (int)Image.OriginVertical.Bottom;
-            fill.fillAmount = 0f;
-            view.fill = fill;
-
-            var pupil = Place(new GameObject("Pupil", typeof(RectTransform), typeof(Image)), visuals,
-                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(30, 30));
-            pupil.GetComponent<Image>().sprite = circle;
-            pupil.GetComponent<Image>().color = new Color(0.06f, 0.05f, 0.05f);
-            view.pupil = pupil.gameObject;
-
-            foreach (var image in eye.GetComponentsInChildren<Image>()) image.raycastTarget = false;
-            visuals.gameObject.SetActive(false);
-        }
-
-        static GameObject EndScreen(Transform root, string name, string title, Color background, string buttonText, out Button button)
-        {
-            var screen = Stretch(new GameObject(name, typeof(RectTransform), typeof(Image)), root);
-            screen.GetComponent<Image>().color = background;
-
-            Text("Title", screen, title, 110, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0, 120), new Vector2(1200, 160));
-
-            var rect = Place(new GameObject("Button_" + buttonText.Replace(" ", ""), typeof(RectTransform), typeof(Image), typeof(Button)),
-                screen, new Vector2(0.5f, 0.5f), new Vector2(0, -80), new Vector2(380, 96));
-            button = rect.GetComponent<Button>();
-            button.targetGraphic = rect.GetComponent<Image>();
-            var colors = button.colors;
-            colors.normalColor = new Color(0.85f, 0.72f, 0.45f);
-            colors.highlightedColor = colors.selectedColor = new Color(1f, 0.87f, 0.58f);
-            colors.pressedColor = new Color(0.7f, 0.58f, 0.34f);
-            button.colors = colors;
-
-            var label = Text("Label", rect, buttonText, 46, TextAlignmentOptions.Center, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(380, 96));
-            label.color = new Color(0.1f, 0.07f, 0.04f);
-
-            screen.gameObject.SetActive(false);
-            return screen.gameObject;
-        }
-
-        static TMP_Text Text(string name, Transform parent, string text, float size, TextAlignmentOptions align,
-            Vector2 anchor, Vector2 position, Vector2 box)
-        {
-            var rect = Place(new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI)), parent, anchor, position, box);
-            var tmp = rect.GetComponent<TextMeshProUGUI>();
-            tmp.text = text;
-            tmp.fontSize = size;
-            tmp.alignment = align;
-            tmp.color = new Color(1f, 0.96f, 0.88f);
-            tmp.raycastTarget = false;
-            return tmp;
-        }
-
-        static RectTransform Place(GameObject go, Transform parent, Vector2 anchor, Vector2 position, Vector2 size)
-        {
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = anchor;
-            rect.sizeDelta = size;
-            rect.anchoredPosition = position;
-            return rect;
-        }
-
-        static RectTransform Stretch(GameObject go, Transform parent)
-        {
-            var rect = (RectTransform)go.transform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            return rect;
+            CircleSprite();
+            WipeMaterial();
+            RatUIBuilder.PlaceGameplayUI(rat);
         }
 
         // ---- generated assets -------------------------------------------------------------------------------

@@ -213,9 +213,9 @@ New noise during phases 2 to 4 is ignored.
 
 ## 12. Game flow
 
-1. **Main menu.** Play, Quit.
-2. **Intro.** Camera on the terrier, rat comes out, camera introduces the rat and kitchen. No player control.
-3. **Play.** Control and the timer start together **[A-1]**. The timer keeps running during homeowner visits.
+1. **Title, then main menu.** Start dives into the rat hole to the main menu: Play, Options (settings), Quit.
+2. **Intro.** Today: the tutorial screen (find the cheese, beat the time, stay hidden), closed with "Got it!". Planned: camera on the terrier, rat comes out, camera introduces the rat and kitchen. No player control in either. Play from the main menu always shows it; Retry skips it.
+3. **Play.** Control and the timer start together **[A-1]**, when the intro ends. The timer keeps running during homeowner visits.
 4. **Cheese delivery.** Walking into the terrier while holding cheese delivers it automatically.
 5. **End.** Win screen or lose sequence.
 
@@ -223,7 +223,9 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 
 ## 13. Win and lose conditions
 
-**Win:** all 5 cheese pieces returned before the timer reaches zero. The run ends at the fifth delivery, even during a visit. Win screen: Play Again, Main Menu. Play Again skips the intro.
+**Win:** all 5 cheese pieces returned before the timer reaches zero. The run ends at the fifth delivery, even during a visit. Win screen: Home, Retry. Retry skips the intro.
+
+**Win stars** (decided 2026-11-28): the win screen shows 1 to 3 stars from the time left at the fifth delivery: 3 stars with at least 3:00 left, 2 with at least 1:30, otherwise 1. They are shown only; nothing else uses them. The game over screen shows three empty stars.
 
 **Lose, either of:**
 
@@ -235,7 +237,7 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 1. A circle closes in on the rat while everything outside it goes dark.
 2. It holds on the rat for a few seconds (about 2 s to start).
 3. The whole screen goes black.
-4. The game over menu appears: Retry, Main Menu.
+4. The game over menu appears: Home, Retry.
 
 **Retry** restarts the whole run: fresh timer, all 5 cheese back in place, intro skipped. There are no checkpoints.
 
@@ -261,9 +263,14 @@ If cheese leaves the playable area it returns to its start position **[A-8]**.
 | Night kitchen ambience | Atmosphere |
 | Background music | Atmosphere |
 
+**Implemented 2026-11-28** with sourced, license-checked files (CC0 and Pixabay Content License): every row above, plus UI sounds, the rat-hole whoosh, a "caught" sting, a morning rooster with birds, last-30-seconds clock ticks and win-screen star chimes. Files, sources and licenses: [AUDIO_ASSETS.md](AUDIO_ASSETS.md). How sounds are triggered: [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#audio).
+
+- Music is cozy lo-fi: one track for the title and menu, one for play. It ducks during a homeowner visit so the footsteps, the main cue, are clear.
+- The homeowner's steps are synced to the wall shadow's walk and get louder as they approach (wooden hallway, then the kitchen's hard floor).
+- Props never break. A loud impact on glass or ceramic adds a crack / shatter layer to its impact sound (decided 2026-11-28).
 ## 16. Required assets and Unity tools
 
-All models, rigs, textures and audio are **made by the team**. Rat animation clips may come from **Mixamo** (decided 2026-11-26).
+All models, rigs and textures are **made by the team**. Rat animation clips may come from **Mixamo** (decided 2026-11-26). UI art comes from the team's designer. Audio is sourced from free libraries with verified licenses (decided 2026-11-28, see [AUDIO_ASSETS.md](AUDIO_ASSETS.md)). The UI font is Rubik (SIL Open Font License).
 
 | Asset | Notes |
 |---|---|
@@ -272,8 +279,8 @@ All models, rigs, textures and audio are **made by the team**. Rat animation cli
 | Kitchen set | See [section 7](#contents) |
 | Cheese, terrier | Cheese must be readable from a distance in the dark |
 | Homeowner shadow | A silhouette only, no character model |
-| UI art | Eye, timer, cheese counter, menus |
-| Audio | See [section 15](#15-audio-requirements) |
+| UI art | Delivered 2026-11-28 for title, main menu, settings, tutorial, HUD, win and game over ([UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md)). The eye is still the placeholder |
+| Audio | Done 2026-11-28, see [section 15](#15-audio-requirements) |
 
 | Tool | Role | State |
 |---|---|---|
@@ -292,7 +299,8 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 
 | Value | Start | Status |
 |---|---|---|
-| Run time | 7:00 | Confirmed starting value |
+| Run time | 7:00 | Confirmed starting value. The UI mockups show 5:00; 7:00 stays (confirmed 2026-11-28) |
+| Win stars | 3 stars at 3:00 left or more, 2 at 1:30 or more, else 1 | Chosen 2026-11-28 (`GameRun.threeStarTimeLeft`, `twoStarTimeLeft`), not play-tested |
 | Cheese pieces | 5, all required | Confirmed |
 | Warning before lights | about 4 s | Confirmed starting value |
 | Lights on | about 3 s | Confirmed |
@@ -351,3 +359,5 @@ Numbers 14 to 23 were reviewed on 2026-11-25 and are now confirmed in the sectio
 Not requested or explicitly declined. Do not add without approval.
 
 Run or sprint key, throwing, stamina, health or fall damage, inventory, checkpoints, pause menu, on-screen control prompts, player-controlled camera, visible homeowner character, homeowner AI or pathfinding, other enemies, scoring, difficulty modes, saving, multiple levels, gamepad support.
+
+Approved exceptions (2026-11-28): the win-screen stars (display only, not a score system), saving the audio settings, and keyboard / gamepad navigation in menus. Gameplay is still keyboard and mouse only.

@@ -1,31 +1,37 @@
+using LitMotion;
 using TMPro;
 using UnityEngine;
-using UnityEngine.EventSystems;
-using UnityEngine.UI;
 
 namespace RatGame
 {
     /// <summary>
-    /// HUD (timer, cheese counter, eye) during play, the lose circle, and the end screens.
-    /// The main menu does not exist yet, so the end screens only offer Retry / Play Again for now.
+    /// Gameplay UI (prefab GameplayUI): the HUD (cheese counter and timer pills, exposure eye) during play, the tutorial
+    /// before a run started from the menu, the lose circle, and the Win / Game Over panels.
+    /// Driven entirely by GameRun.StateChanged plus a per-frame read of the timer and cheese count.
     /// </summary>
     public class GameUI : MonoBehaviour
     {
         [Header("HUD, visible only during play")]
-        public GameObject hud;
+        public CanvasGroup hud;
         public TMP_Text timer;
         public TMP_Text cheese;
+        public RectTransform cheesePill;
+        public RectTransform timerPill;
+        [Tooltip("Seconds left when the timer starts pulsing red")]
+        public float hurryTime = 30f;
+        public Color timerColor = new(0.42f, 0.17f, 0.11f);
+        public Color hurryColor = new(0.86f, 0.22f, 0.13f);
 
-        [Header("End")]
+        [Header("Screens")]
+        public TutorialPanel tutorial;
         public LoseCircle loseCircle;
-        public GameObject gameOverScreen;
-        public Button retryButton;
-        public GameObject winScreen;
-        public Button playAgainButton;
+        public EndPanel gameOver;
+        public EndPanel win;
 
         GameRun _run;
         int _shownSeconds = -1;
         int _shownCheese = -1;
+        MotionHandle _hudFade, _cheesePunch, _timerPulse;
 
         void Start()
         {
@@ -38,14 +44,17 @@ namespace RatGame
             }
 
             _run.StateChanged += OnStateChanged;
-            retryButton.onClick.AddListener(_run.Restart);
-            playAgainButton.onClick.AddListener(_run.Restart);
+            _shownCheese = _run.Delivered;
+            hud.alpha = 0f;
             OnStateChanged(_run.State);
         }
 
         void OnDestroy()
         {
             if (_run != null) _run.StateChanged -= OnStateChanged;
+            _hudFade.TryCancel();
+            _cheesePunch.TryCancel();
+            _timerPulse.TryCancel();
         }
 
         void Update()
@@ -54,29 +63,58 @@ namespace RatGame
             if (seconds != _shownSeconds)
             {
                 _shownSeconds = seconds;
-                timer.text = $"{seconds / 60}:{seconds % 60:00}";
+                timer.text = $"{seconds / 60:00}:{seconds % 60:00}";
+                bool hurry = _run.IsPlaying && seconds <= hurryTime && seconds > 0;
+                timer.color = hurry ? hurryColor : timerColor;
+                if (hurry) Punch(ref _timerPulse, timerPill, 0.08f);
             }
             if (_run.Delivered != _shownCheese)
             {
+                bool delivered = _run.Delivered > _shownCheese;
                 _shownCheese = _run.Delivered;
-                cheese.text = $"Cheese {_shownCheese}/{_run.cheeseRequired}";
+                if (delivered) Punch(ref _cheesePunch, cheesePill, 0.18f);
             }
+            cheese.text = $"{_shownCheese}/{_run.cheeseRequired}";
         }
 
         void OnStateChanged(RunState state)
         {
-            hud.SetActive(state == RunState.Playing);
-            gameOverScreen.SetActive(state == RunState.GameOver);
-            winScreen.SetActive(state == RunState.Won);
+            SetHud(state == RunState.Playing);
 
-            if (state == RunState.LoseSequence) loseCircle.Play(_run.FinishLoseSequence);
-            if (state == RunState.GameOver) Select(retryButton);
-            if (state == RunState.Won) Select(playAgainButton);
+            switch (state)
+            {
+                case RunState.Intro:
+                    tutorial.Show(_run, this);
+                    break;
+                case RunState.LoseSequence:
+                    loseCircle.Play(_run.FinishLoseSequence);
+                    break;
+                case RunState.GameOver:
+                    gameOver.Show(_run, 0);
+                    break;
+                case RunState.Won:
+                    win.Show(_run, _run.StarsEarned);
+                    break;
+            }
         }
 
-        static void Select(Button button)
+        void SetHud(bool visible)
         {
-            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(button.gameObject);
+            hud.blocksRaycasts = false;
+            _hudFade.TryCancel();
+            _hudFade = LMotion.Create(hud.alpha, visible ? 1f : 0f, visible ? 0.4f : 0.15f)
+                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+                .Bind(hud, (a, g) => g.alpha = a);
+        }
+
+        static void Punch(ref MotionHandle handle, RectTransform target, float strength)
+        {
+            if (target == null) return;
+            handle.TryCancel();
+            target.localScale = Vector3.one;
+            handle = LMotion.Punch.Create(1f, strength, 0.35f)
+                .WithScheduler(MotionScheduler.UpdateIgnoreTimeScale)
+                .Bind(target, (s, t) => t.localScale = new Vector3(s, s, 1f));
         }
     }
 }

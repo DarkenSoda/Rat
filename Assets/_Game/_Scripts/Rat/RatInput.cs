@@ -14,7 +14,7 @@ namespace RatGame
 
         public Vector2 Move => Locked ? Vector2.zero : _move;
 
-        /// <summary>True once the run has ended. The rat then ignores the player but keeps holding what it held.</summary>
+        /// <summary>True during the intro and once the run has ended. The rat then ignores the player but keeps holding what it held.</summary>
         public bool Locked { get; private set; }
 
         /// <summary>
@@ -46,11 +46,18 @@ namespace RatGame
             if (_playerInput == null) Debug.LogError("RatInput: needs a PlayerInput", this);
         }
 
-        /// <summary>Take control away for good (win or lose). A restart reloads the scene.</summary>
+        /// <summary>Take control away: during the intro, and for good at a win or loss (a restart reloads the scene).</summary>
         public void Lock()
         {
             _gripWhenLocked = GripHeld;
             Locked = true;
+        }
+
+        /// <summary>Hand control over (end of the intro). A jump pressed during the intro is dropped.</summary>
+        public void Unlock()
+        {
+            Locked = false;
+            _jumpPressedAt = -10f;
         }
 
         public void OnMove(InputValue value) => _move = value.Get<Vector2>();

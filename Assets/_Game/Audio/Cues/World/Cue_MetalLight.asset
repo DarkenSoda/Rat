@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feffa34a58797e47894fb2fdc4bec54, type: 3}
+  m_Name: Cue_MetalLight
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.SfxCue
+  clips:
+  - {fileID: 8300000, guid: 940b9c61dc4b0044cac706d2666415aa, type: 3}
+  - {fileID: 8300000, guid: a85e39616aba96041a6f445bb1b6bd13, type: 3}
+  - {fileID: 8300000, guid: c3f3d8bb4227cd242960affeb0f5b769, type: 3}
+  - {fileID: 8300000, guid: ab74ada15665f7f4aa636d610af95901, type: 3}
+  - {fileID: 8300000, guid: 72def79b68cdaf9418f9093aa8621481, type: 3}
+  bus: 0
+  volume: 0.45
+  volumeJitter: 0.05
+  pitch: 1
+  pitchJitter: 0.07
+  spatialBlend: 0.5
+  minDistance: 4
+  maxDistance: 32
+  cooldown: 0.06
+  maxVoices: 3
+  loop: 0

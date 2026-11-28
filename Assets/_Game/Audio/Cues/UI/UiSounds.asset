@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b3040ad3eaaef24796456b40553b9b5, type: 3}
+  m_Name: UiSounds
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.UiSounds
+  hover: {fileID: 11400000, guid: 342dfcc0a356f9d42a3040eb16894d9c, type: 2}
+  click: {fileID: 11400000, guid: 266bc6027f5e034408c03967b976d3b3, type: 2}
+  back: {fileID: 11400000, guid: 0e046f7baf41de546babe0f4dea8a718, type: 2}
+  confirm: {fileID: 11400000, guid: 159ec8c7229c7ac438fb4bc758b75e6a, type: 2}
+  toggleOn: {fileID: 11400000, guid: b0befb424311e1b48bf04cb79c94b101, type: 2}
+  toggleOff: {fileID: 11400000, guid: 1e2024bcb75f505469fd85aa9649aabf, type: 2}
+  sliderTick: {fileID: 11400000, guid: c70c2c66f4ee7184a8b3191c86ee2abe, type: 2}
+  popupOpen: {fileID: 11400000, guid: 5c1a0a71d759786488f9ef7a664c5a59, type: 2}
+  popupClose: {fileID: 11400000, guid: 00da1fda378b79f4b8ce2215c5356760, type: 2}
+  dive: {fileID: 11400000, guid: 2d02130a9266ca64fa6bcc376decc658, type: 2}
+  stars:
+  - {fileID: 11400000, guid: 5086e7b3c5ec1014cade35a4119ff36b, type: 2}
+  - {fileID: 11400000, guid: 57d64536026f6134bbe0b50368e46ad3, type: 2}
+  - {fileID: 11400000, guid: a06b380d2c2353c4388fc70f8434ac8f, type: 2}

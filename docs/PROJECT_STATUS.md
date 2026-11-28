@@ -75,6 +75,13 @@ Not done on Day 2: playtests by people, a Windows build, any audio (the events a
 - `Rat / Add Stealth and UI` adds or refreshes Day 2 in the open scene and keeps hand edits outside the `Stealth`, `UI` and `EventSystem` roots. Anything edited inside those three is rebuilt.
 - `Rat / Rebuild RatMechanics Greybox` regenerates the whole kitchen and **discards hand edits**, including the climb zones tuned by hand on the chair and table. Do not run it unless that is wanted.
 
+**UI and audio** (2026-11-28, branch `feature/ui-and-sfx`)
+
+- Title, main menu, settings, tutorial, HUD, win and game over built from the designer's art, laid out at the mockup positions ([UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md)). Rubik font, per-screen BC7 sprite atlases with mipmaps
+- Scene transitions through black for every scene change; the title dives into the rat hole. Tutorial before runs started with Play; win stars by time left
+- 169 sourced sound files (CC0 / Pixabay) and a cue-based AudioManager wired to rat actions, impacts, homeowner, run events and UI ([AUDIO_ASSETS.md](AUDIO_ASSETS.md))
+- Checked in Play mode with scripted runs and captures at 720p, 1080p, 4K, 21:9 and 4:3; not play-tested by people; sounds not reviewed by ear
+
 ## Pending
 
 - Confirm or change the remaining assumptions, A-1, A-5, A-6, A-8, A-10, A-13: [section 18](GAME_DESIGN.md#18-assumption-register)

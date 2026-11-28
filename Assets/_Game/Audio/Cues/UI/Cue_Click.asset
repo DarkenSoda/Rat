@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feffa34a58797e47894fb2fdc4bec54, type: 3}
+  m_Name: Cue_Click
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.SfxCue
+  clips:
+  - {fileID: 8300000, guid: abf0024e00e6d324e90d09f45c504483, type: 3}
+  - {fileID: 8300000, guid: 74a3ba654c85bd74c808c57296c3adad, type: 3}
+  - {fileID: 8300000, guid: 1cfb20205810759429fb7a4acdf86cfd, type: 3}
+  bus: 1
+  volume: 0.6
+  volumeJitter: 0.05
+  pitch: 1
+  pitchJitter: 0.04
+  spatialBlend: 0
+  minDistance: 4
+  maxDistance: 32
+  cooldown: 0.05
+  maxVoices: 2
+  loop: 0

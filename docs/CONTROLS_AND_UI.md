@@ -37,7 +37,7 @@ In the air only 4 applies: the rat catches the first marked edge or surface it r
 | Carrying | Yes | Yes | No | No | **No** |
 | Gripping a heavy object | Facing axis only | No | No | Yes | No |
 | Climbing | Climb directions | Backwards, off the surface | No | No | Yes |
-| Intro, win, lose, menus | No | No | No | No | No |
+| Intro (tutorial), win, lose, menus | No | No | No | No | No |
 
 ## Mapping to the existing input asset
 
@@ -54,11 +54,11 @@ Starter Assets is expected to bring its own input asset. Pick one and remove the
 
 ## HUD
 
-Visible only during play.
+Visible only during play. Built from the designer's HUD art (2026-11-28); how it is built is in [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md).
 
 ```text
 +----------------------------------------------------------+
-|  cheese 2/5                                        5:42  |
+|  [cheese 2/5]           [clock 05:42]                    |
 |                                                          |
 |                                                          |
 |                                                          |
@@ -68,21 +68,32 @@ Visible only during play.
 
 | Element | Behavior |
 |---|---|
-| Timer | Counts down from the run time to 0:00 |
-| Cheese counter | Delivered out of total |
+| Timer | Clock pill, top centre. Counts down from the run time as mm:ss. Turns red and pulses each second over the last 30 s |
+| Cheese counter | Cheese pill, top left. Delivered out of total; the pill bounces on each delivery |
 | Eye | Appears only while the kitchen lights are on. Closed when hidden. Opens and fills with continuous exposure; empties at once when hidden |
 
-Positions are only a sketch. Control prompts are not part of the HUD.
+The HUD mockup also has a hearts pill; it is not shown, because the game has no lives. Control prompts are not part of the HUD.
 
 ## Screens
 
 | Screen | Appears | Options |
 |---|---|---|
-| Main menu | On start | Play, Quit |
-| Game over | After the lose sequence | Retry, Main Menu |
-| Win | After the last delivery | Play Again, Main Menu |
+| Title | On start | Start: dives into the rat hole to the main menu |
+| Main menu | After the title | Play, Options, Quit |
+| Settings | Options on the main menu | Music on/off and volume, Sound Effects on/off and volume, Language (English only), Back or X to close, Quit |
+| Tutorial | Before a run started with Play | Find the Cheese, Beat the Time, Stay Hidden; Got it! starts the run |
+| Game over | After the lose sequence | Home, Retry |
+| Win | After the last delivery | Stars (by time left), Home, Retry |
 
-Retry and Play Again start a fresh run without the intro. Play from the main menu always shows the intro. Quit has no use in a browser and should be hidden in a web build.
+- Retry starts a fresh run without the tutorial. Play from the main menu always shows the tutorial, which takes the intro's place in the flow ([GAME_DESIGN.md section 12](GAME_DESIGN.md#12-game-flow)); the timer and control start when it closes.
+- Home goes back to the main menu.
+- Quit is hidden in a web build, on the main menu and in Settings.
+- Settings are saved between sessions (PlayerPrefs). Nothing else is saved.
+- Every scene change fades through black; Title to main menu zooms into the rat hole first. Details in [UI_IMPLEMENTATION.md](UI_IMPLEMENTATION.md#scene-transitions).
+
+### Menu controls
+
+Mouse, or keyboard and gamepad: arrows / D-pad move between buttons, Enter / Space / A presses, Escape / B closes Settings. On an ON/OFF switch, Left and Right pick a side.
 
 ## Lose sequence
 

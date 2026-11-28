@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace RatGame
@@ -45,10 +46,8 @@ namespace RatGame
         [Tooltip("Rigidbodies heavier than this are never moved by bumping (heavy objects need a grip)")]
         public float pushMaxMass = 5f;
 
-        [Header("Audio (character feel only, never counts as noise)")]
-        public AudioClip landingAudioClip;
-        public AudioClip[] footstepAudioClips;
-        [Range(0, 1)] public float footstepVolume = 0.4f;
+        /// <summary>A foot touched the ground (walk clip animation event). RatAudio plays the step; never noise (A-7).</summary>
+        public event Action Footstep;
 
         public bool Grounded { get; private set; } = true;
         public bool ExternalControl { get; private set; }
@@ -266,16 +265,12 @@ namespace RatGame
 
         void OnFootstep(AnimationEvent animationEvent)
         {
-            if (animationEvent.animatorClipInfo.weight < 0.5f || footstepAudioClips == null || footstepAudioClips.Length == 0) return;
-            var clip = footstepAudioClips[Random.Range(0, footstepAudioClips.Length)];
-            if (clip) AudioSource.PlayClipAtPoint(clip, transform.position, footstepVolume);
+            if (animationEvent.animatorClipInfo.weight >= 0.5f) Footstep?.Invoke();
         }
 
-        void OnLand(AnimationEvent animationEvent)
-        {
-            if (animationEvent.animatorClipInfo.weight < 0.5f || !landingAudioClip) return;
-            AudioSource.PlayClipAtPoint(landingAudioClip, transform.position, footstepVolume);
-        }
+        /// <summary>Receiver for the land clips' event. Landing sounds come from RatAudio's grounded check instead,
+        /// which also covers falls that skip the land clip.</summary>
+        void OnLand(AnimationEvent animationEvent) { }
 
         void OnDrawGizmosSelected()
         {

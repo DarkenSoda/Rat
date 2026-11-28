@@ -2,6 +2,9 @@ using UnityEngine;
 
 namespace RatGame
 {
+    /// <summary>What a prop sounds like when it hits something (GAME_DESIGN section 15: glass, metal, ceramic, wood).</summary>
+    public enum ImpactMaterial { Soft, Glass, Ceramic, Metal, Wood }
+
     /// <summary>
     /// Goes on every physics object that can make noise: loose props, stepping blocks and heavy objects. Never on cheese.
     /// Reports how hard it hits things; <see cref="NoiseSystem"/> decides whether that is loud.
@@ -11,6 +14,21 @@ namespace RatGame
     {
         // Overlapping objects are pushed apart by physics. Keep that gentle so it never counts as an impact.
         const float MaxDepenetrationSpeed = 2f;
+
+        [Tooltip("Which impact sounds this object makes. Sound only: noise is decided by speed alone")]
+        public ImpactMaterial material = ImpactMaterial.Soft;
+
+        /// <summary>Best guess from the object's name, used by the scene builder (Prop_Jar = glass, Prop_Fork = metal...).</summary>
+        public static ImpactMaterial GuessMaterial(string objectName)
+        {
+            string n = objectName.ToLowerInvariant();
+            if (n.Contains("jar") || n.Contains("glass") || n.Contains("bottle")) return ImpactMaterial.Glass;
+            if (n.Contains("plate") || n.Contains("cup") || n.Contains("mug") || n.Contains("bowl")) return ImpactMaterial.Ceramic;
+            if (n.Contains("fork") || n.Contains("spoon") || n.Contains("knife") || n.Contains("pot") || n.Contains("can") || n.Contains("pan"))
+                return ImpactMaterial.Metal;
+            if (n.Contains("crate") || n.Contains("block") || n.Contains("box") || n.Contains("wood")) return ImpactMaterial.Wood;
+            return ImpactMaterial.Soft;
+        }
 
         void Awake()
         {

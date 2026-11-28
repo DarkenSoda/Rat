@@ -20,6 +20,9 @@ namespace RatGame
         /// <summary>A loud impact happened: who made it and how hard it hit.</summary>
         public event Action<NoiseMaker, float> LoudImpact;
 
+        /// <summary>Any impact after the start grace, loud or not (impact sounds). Fires before LoudImpact.</summary>
+        public event Action<NoiseMaker, float> Impact;
+
         public float LastImpactSpeed { get; private set; }
         public string LastImpactName { get; private set; } = "-";
 
@@ -42,6 +45,7 @@ namespace RatGame
 
             LastImpactSpeed = impactSpeed;
             LastImpactName = source.name;
+            Impact?.Invoke(source, impactSpeed);
             if (impactSpeed >= loudImpactSpeed) LoudImpact?.Invoke(source, impactSpeed);
         }
     }

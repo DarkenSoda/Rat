@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feffa34a58797e47894fb2fdc4bec54, type: 3}
+  m_Name: Cue_DragLoop
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.SfxCue
+  clips:
+  - {fileID: 8300000, guid: b0c9aea59ad59584e9221414b2f1df32, type: 3}
+  bus: 0
+  volume: 0.45
+  volumeJitter: 0
+  pitch: 1
+  pitchJitter: 0
+  spatialBlend: 0.35
+  minDistance: 4
+  maxDistance: 32
+  cooldown: 0
+  maxVoices: 1
+  loop: 1

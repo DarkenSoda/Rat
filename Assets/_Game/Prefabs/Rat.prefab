@@ -124,6 +124,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3324796615029569677}
+    - targetCorrespondingSourceObject: {fileID: 4416926081852918481, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4074690151159869176}
   m_SourcePrefab: {fileID: 100100000, guid: 64dce48905ffd9b4293e595fa6941544, type: 3}
 --- !u!1 &1425548735908692494 stripped
 GameObject:
@@ -170,9 +173,6 @@ MonoBehaviour:
   walkClipSpeed: 2
   pushPower: 2.5
   pushMaxMass: 5
-  landingAudioClip: {fileID: 0}
-  footstepAudioClips: []
-  footstepVolume: 0.4
 --- !u!114 &1768151589581409895
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1150,3 +1150,29 @@ MonoBehaviour:
   contactReach: 0.12
   footStepReach: 0.3
   footLiftLimit: 0.12
+--- !u!114 &4074690151159869176
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1425548735908692494}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c155f040b34ae2b40a7caaf53389b90f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.RatAudio
+  step: {fileID: 11400000, guid: ace72bc7435878a43bc0585012a581d2, type: 2}
+  jump: {fileID: 11400000, guid: 047c16e0e38f3144eaa1af476425dc99, type: 2}
+  land: {fileID: 11400000, guid: 48de95c04b6257b4d85193aa3af36862, type: 2}
+  squeak: {fileID: 11400000, guid: 1d66846f17d3e3f41b0cbca4574aa29a, type: 2}
+  pickUp: {fileID: 11400000, guid: e7eeb19e4c2893d498551cfa6ee8a451, type: 2}
+  putDown: {fileID: 11400000, guid: cd963c59f1f25924882d0da0a101041a, type: 2}
+  grab: {fileID: 11400000, guid: 504d4e8d1e1065043b65acaf07d5b450, type: 2}
+  dragLoop: {fileID: 11400000, guid: 10ad28c60097b664bb314914545d5ede, type: 2}
+  climb: {fileID: 11400000, guid: 8b5f87463570b894185afd40d08118a5, type: 2}
+  hide: {fileID: 11400000, guid: 88c3c88ec6d7986459f1b68d9b83e547, type: 2}
+  squeakChance: 0.35
+  stepDistance: 0.45
+  climbScratchInterval: 0.38
+  minAirTime: 0.18

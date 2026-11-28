@@ -1,0 +1,26 @@
+Pixabay Content License
+
+Applies to every file in docs/AUDIO_ASSETS.md whose license column says "Pixabay Content License".
+Each row there names the original title, the author and the Pixabay page.
+
+Legally binding text: https://pixabay.com/service/terms/#license
+Summary page:         https://pixabay.com/service/license-summary/
+Checked on:           2026-11-28
+
+Short summary (not the legal text):
+- Free to use, including commercial use.
+- No attribution required.
+- Content may be modified and built into new works.
+- Not allowed: selling or distributing the content on a standalone basis, that is,
+  substantially unchanged and outside a work that adds creative effort
+  (for example, re-uploading the audio files themselves).
+- Other prohibited uses (trademarks, misleading or illegal use) do not apply to these sounds.
+
+What this means for this project:
+- Shipping these sounds inside a built game is allowed.
+- A public repository that contains the processed OGG files would make them downloadable
+  on their own. Before making the repository public, exclude the Pixabay files
+  (keep them out of version control, or in a private submodule or storage).
+
+Music tracks were checked for the "Content ID Registered" flag on their Pixabay pages.
+Both tracks used here are not registered.

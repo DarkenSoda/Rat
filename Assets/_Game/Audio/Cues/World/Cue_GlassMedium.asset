@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feffa34a58797e47894fb2fdc4bec54, type: 3}
+  m_Name: Cue_GlassMedium
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.SfxCue
+  clips:
+  - {fileID: 8300000, guid: a1246152231d5334dabea36ad0b3bcc9, type: 3}
+  - {fileID: 8300000, guid: 712ceb0c64617394a9f09642523d03f4, type: 3}
+  - {fileID: 8300000, guid: 7adec32d30e0a644b96c1bd543e2c37a, type: 3}
+  - {fileID: 8300000, guid: c5a6ff11658323d43963d1185943c4c2, type: 3}
+  - {fileID: 8300000, guid: 3572fff33b01cda46bfdf31240ae6a24, type: 3}
+  bus: 0
+  volume: 0.7
+  volumeJitter: 0.05
+  pitch: 1
+  pitchJitter: 0.06
+  spatialBlend: 0.5
+  minDistance: 4
+  maxDistance: 32
+  cooldown: 0.06
+  maxVoices: 3
+  loop: 0

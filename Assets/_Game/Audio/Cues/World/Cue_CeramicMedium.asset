@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6feffa34a58797e47894fb2fdc4bec54, type: 3}
+  m_Name: Cue_CeramicMedium
+  m_EditorClassIdentifier: Assembly-CSharp::RatGame.SfxCue
+  clips:
+  - {fileID: 8300000, guid: ec4065bf041448d40885942eeb04c344, type: 3}
+  - {fileID: 8300000, guid: cdffdf137f8da9c4182c57cec662d1d3, type: 3}
+  - {fileID: 8300000, guid: db4a6ba4978241449b7cecc89ec0e8d9, type: 3}
+  - {fileID: 8300000, guid: 1fa50f995b149f94d9443c5faf36b613, type: 3}
+  - {fileID: 8300000, guid: 165e4195cd151f24f92eb3094e667867, type: 3}
+  bus: 0
+  volume: 0.7
+  volumeJitter: 0.05
+  pitch: 1
+  pitchJitter: 0.06
+  spatialBlend: 0.5
+  minDistance: 4
+  maxDistance: 32
+  cooldown: 0.06
+  maxVoices: 3
+  loop: 0
