@@ -102,7 +102,7 @@ namespace RatGame.EditorTools
             return null;
         }
 
-        static Bounds RendererBounds(GameObject go)
+        public static Bounds RendererBounds(GameObject go)
         {
             var rs = go.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(go.transform.position, Vector3.zero);
@@ -450,7 +450,7 @@ namespace RatGame.EditorTools
         /// Physics, carrying and gripping all work from the pivot and expect an upright object, so each moving prop gets a
         /// new parent at its centre, unrotated, that carries the physics; the art object is its child, unchanged.
         /// </summary>
-        static GameObject Wrap(GameObject art)
+        public static GameObject Wrap(GameObject art)
         {
             Bounds b = RendererBounds(art);
             var cols = art.GetComponentsInChildren<Collider>();
@@ -637,6 +637,230 @@ namespace RatGame.EditorTools
         {
             var t = FindDeep(name);
             if (t == null) { _report.Add($"MISSING climbable {name}"); return; }
+            ClimbableSides(t, pullUpDepth);
+        }
+
+        /// <summary>
+        /// Gives one placed piece of furniture (a microwave on the counter) the same climbable sides as the cabinets, in
+        /// the open scene, without rebuilding the level. Replaces any climb zones it already had. Returns the report.
+        /// </summary>
+        public static string MakeClimbable(GameObject go, float pullUpDepth = 1.2f * RatHeight)
+        {
+            _scene = go.scene;
+            _report.Clear();
+            var zones = Root("Climb_Zones");
+            var planks = Root("Climb_Planks");
+            if (zones == null) return "No Climb_Zones in the scene: build the gameplay scene first";
+            _zones = zones.transform;
+            _planks = planks != null ? planks.transform : zones.transform;
+            foreach (Transform old in _zones.Cast<Transform>().ToList())
+                if (old.name.StartsWith($"Climb_{go.name}_")) Undo.DestroyObjectImmediate(old.gameObject);
+            int before = _zones.childCount;
+            Physics.SyncTransforms();
+            ClimbableSides(go.transform, pullUpDepth);
+            for (int i = before; i < _zones.childCount; i++) Undo.RegisterCreatedObjectUndo(_zones.GetChild(i).gameObject, "Make climbable");
+            EditorSceneManager.MarkSceneDirty(_scene);
+            return string.Join(", ", _report);
+        }
+
+        /// <summary>
+        /// A hang edge along the front lip of an open wall-cabinet shelf (Kitchen_5, with the cheese): the rat jumps from
+        /// below, catches the lip with LMB, shuffles along it and pulls up onto the shelf. The edge covers the clear stretch
+        /// of the shelf around the cheese (or the middle), so the pull-up never lands in a canister. Replaces an earlier one.
+        /// </summary>
+        public static string AddShelfEdge(GameObject cabinet)
+        {
+            _scene = cabinet.scene;
+            var zones = Root("Climb_Zones");
+            if (zones == null) return "No Climb_Zones in the scene: build the gameplay scene first";
+            _zones = zones.transform;
+            var planks = Root("Climb_Planks");
+            _planks = planks != null ? planks.transform : _zones;
+            string name = $"Edge_Shelf_{cabinet.name}";
+            var old = _zones.Find(name);
+            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+            Physics.SyncTransforms();
+
+            var t = cabinet.transform;
+            Bounds b = ColliderBounds(cabinet);
+            var cheese = CheeseInside(b);
+            float x0 = cheese != null ? Mathf.Clamp(cheese.Value.x, b.min.x + 0.1f, b.max.x - 0.1f) : b.center.x;
+
+            // The shelf floor: the first surface found going in from the front (as for the plank that used to reach it).
+            float shelfY = 0f, shelfFront = 0f;
+            bool found = false;
+            for (float z = b.max.z - 0.01f; z > b.min.z + 0.05f && !found; z -= 0.01f)
+            {
+                float? y = TopAt(new Vector3(x0, 0f, z), b.min.y + 0.3f, b.min.y - 0.02f);
+                if (y == null || y.Value < b.min.y - 0.01f) continue;
+                shelfY = y.Value; shelfFront = z + 0.01f; found = true;
+            }
+            if (!found) return $"{cabinet.name}: no shelf found";
+
+            // Clear along the lip: room for the rat to stand just inside it. Carried props and cheese do not count.
+            float depth = 1.0f * S;
+            bool Clear(float x)
+            {
+                var centre = new Vector3(x, shelfY + 0.55f * S, shelfFront - depth * 0.5f);
+                return !Physics.OverlapBox(centre, new Vector3(0.01f, 0.45f * S, depth * 0.5f), Quaternion.identity, ~0, QueryTriggerInteraction.Ignore)
+                    .Any(c => c.GetComponentInParent<Carryable>() == null && c.GetComponentInParent<RatController>() == null
+                              && c.gameObject.layer != IgnoreRaycast);
+            }
+            const float step = 0.01f;
+            float start = x0;
+            if (!Clear(start))
+            {
+                // The nearest clear spot to the cheese.
+                bool any = false;
+                for (float d = step; d < b.size.x && !any; d += step)
+                    foreach (float x in new[] { x0 - d, x0 + d })
+                        if (x > b.min.x && x < b.max.x && Clear(x)) { start = x; any = true; break; }
+                if (!any) return $"{cabinet.name}: the shelf is full, no room along its lip";
+            }
+            float left = start, right = start;
+            while (left - step > b.min.x && Clear(left - step)) left -= step;
+            while (right + step < b.max.x && Clear(right + step)) right += step;
+            float halfWidth = (right - left) * 0.5f;
+            if (halfWidth < 0.03f) return $"{cabinet.name}: only {right - left:0.00} m of the lip is clear";
+
+            var edge = Edge(name, Vector3.forward, new Vector3((left + right) * 0.5f, 0f, shelfFront), halfWidth, shelfY, depth);
+            Undo.RegisterCreatedObjectUndo(edge.gameObject, "Add shelf edge");
+            EditorSceneManager.MarkSceneDirty(_scene);
+            return $"{cabinet.name}: hang edge on the shelf lip at {shelfY:0.00} m, front z {shelfFront:0.00}, x {left:0.00} to {right:0.00}";
+        }
+
+        /// <summary>
+        /// On top of the fridge the normal view looks along the end wall: the plant shelf beside the fridge and the fruit
+        /// stand past it are hidden behind the fridge's top. A <see cref="CameraZone"/> over the fridge top, the shelf and
+        /// the stand swings the camera round to face the end wall, so the rat sees the way on (fridge, shelf, stand).
+        /// Angle, height and distance as the rat hole's zone at the other end of the kitchen.
+        /// </summary>
+        public static string AddFridgeCornerView()
+        {
+            _scene = SceneManager.GetActiveScene();
+            var fridge = FindDeep("Fridge.002");
+            if (fridge == null) return "MISSING Fridge.002";
+            Bounds f = RendererBounds(fridge.gameObject);
+            Bounds area = f;
+            float lowestTop = f.max.y;
+            var parts = new List<string> { fridge.name };
+
+            // The wall shelf: the flattest "shelf" next to the fridge.
+            var shelf = Roots().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+                .Where(t => t.name.StartsWith("shelf") && t.GetComponentInChildren<Renderer>() != null)
+                .Select(t => (t, b: RendererBounds(t.gameObject)))
+                .Where(s => s.b.size.y < 0.6f && Vector3.Distance(s.b.ClosestPoint(f.center), f.center) < f.extents.magnitude + 0.6f)
+                .OrderBy(s => Vector3.Distance(s.b.center, f.center)).FirstOrDefault();
+            if (shelf.t != null) { area.Encapsulate(shelf.b); lowestTop = Mathf.Min(lowestTop, shelf.b.max.y); parts.Add(shelf.t.name); }
+            var stand = FindDeep("Terbo");
+            if (stand != null)
+            {
+                Bounds s = RendererBounds(stand.gameObject);
+                area.Encapsulate(s);
+                lowestTop = Mathf.Min(lowestTop, s.max.y);
+                parts.Add(stand.name);
+            }
+
+            var root = Root("Camera_Zones") ?? NewRoot("Camera_Zones");
+            const string name = "CameraZone_FridgeCorner";
+            var old = root.transform.Find(name);
+            if (old != null) Undo.DestroyObjectImmediate(old.gameObject);
+
+            // The camera swings to the fridge's side of the corner and looks on along the wall, past the shelf to the stand.
+            var rig = Object.FindFirstObjectByType<RatCameraRig>();
+            if (rig != null && rig.follow != null) RatView.SetFrom(rig.follow.transform);
+            Vector3 roomSide = stand != null ? Flat(f.center - RendererBounds(stand.gameObject).center) : RatView.BaseRight;
+            float turn = Vector3.Dot(Quaternion.Euler(0f, 55f, 0f) * -RatView.BaseForward, roomSide)
+                         >= Vector3.Dot(Quaternion.Euler(0f, -55f, 0f) * -RatView.BaseForward, roomSide) ? 55f : -55f;
+
+            float bottom = lowestTop - 0.1f, top = f.max.y + 0.8f;
+            var go = new GameObject(name);
+            Undo.RegisterCreatedObjectUndo(go, "Add fridge corner view");
+            go.transform.SetParent(root.transform, false);
+            go.transform.position = new Vector3(area.center.x, (bottom + top) * 0.5f, area.center.z);
+            var box = go.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(area.size.x + 0.3f, top - bottom, area.size.z + 0.3f);
+            var zone = go.AddComponent<CameraZone>();
+            zone.turn = turn;
+            zone.rise = 2.2f;
+            zone.distance = 1.25f;
+            zone.ignoreWallLimits = true;
+            EditorSceneManager.MarkSceneDirty(_scene);
+            return $"Fridge corner view over {string.Join(", ", parts)}: turn {turn:0}, from {bottom:0.00} m to {top:0.00} m, "
+                   + $"x {area.min.x - 0.15f:0.00} to {area.max.x + 0.15f:0.00}, z {area.min.z - 0.15f:0.00} to {area.max.z + 0.15f:0.00}";
+        }
+
+        /// <summary>
+        /// The fruit stand is an open wire rack with no collider (the builder took it off so a board could cross it). The
+        /// rat stands on its shelves through a thin invisible floor at the top of each tier of wires. The tiers are found
+        /// from the mesh: heights where the vertices spread across the whole rack.
+        /// </summary>
+        public static string AddFruitStandFloors()
+        {
+            _scene = SceneManager.GetActiveScene();
+            var stand = FindDeep("Terbo");
+            if (stand == null) return "MISSING fruit stand (Terbo)";
+            var planks = Root("Climb_Planks") ?? NewRoot("Climb_Planks");
+            foreach (var old in planks.transform.Cast<Transform>().Where(t => t.name.StartsWith("Floor_FruitStand")).ToList())
+                Undo.DestroyObjectImmediate(old.gameObject);
+
+            Bounds b = RendererBounds(stand.gameObject);
+            const float bin = 0.01f;
+            int bins = Mathf.CeilToInt(b.size.y / bin) + 1;
+            var count = new int[bins];
+            var lo = Enumerable.Repeat(new Vector2(float.MaxValue, float.MaxValue), bins).ToArray();
+            var hi = Enumerable.Repeat(new Vector2(float.MinValue, float.MinValue), bins).ToArray();
+            foreach (var mf in stand.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (mf.sharedMesh == null) continue;
+                foreach (var v in mf.sharedMesh.vertices)
+                {
+                    Vector3 w = mf.transform.TransformPoint(v);
+                    int i = Mathf.Clamp(Mathf.FloorToInt((w.y - b.min.y) / bin), 0, bins - 1);
+                    count[i]++;
+                    lo[i] = Vector2.Min(lo[i], new Vector2(w.x, w.z));
+                    hi[i] = Vector2.Max(hi[i], new Vector2(w.x, w.z));
+                }
+            }
+            // A tier of wires spans the rack both ways; the corner posts do too, but with far fewer vertices.
+            bool Wide(int i) => count[i] > 0 && hi[i].x - lo[i].x > 0.7f * b.size.x && hi[i].y - lo[i].y > 0.7f * b.size.z;
+            int most = Enumerable.Range(0, bins).Where(Wide).Select(i => count[i]).DefaultIfEmpty(0).Max();
+            bool Tier(int i) => Wide(i) && count[i] >= 0.25f * most;
+
+            var tiers = new List<float>();
+            for (int i = 0; i < bins; i++)
+            {
+                if (!Tier(i)) continue;
+                int j = i;
+                while (j + 1 < bins && Tier(j + 1)) j++;
+                tiers.Add(b.min.y + (j + 1) * bin); // the top of that tier's wires
+                i = j;
+            }
+            tiers.RemoveAll(y => y < b.min.y + 0.1f); // its feet on the floor
+            // Wires closer above a shelf than the rat is tall are its rail (the top basket's raised back), not a shelf.
+            for (int n = tiers.Count - 1; n > 0; n--)
+                if (tiers[n] - tiers[n - 1] < 1.0f * S) tiers.RemoveAt(n);
+            if (tiers.Count == 0) return $"{stand.name}: no shelves found in its mesh";
+
+            // Inside the corner posts, so the floors do not stick out of what is drawn.
+            Vector3 size = new Vector3(b.size.x - 0.03f, 0.01f, b.size.z - 0.03f);
+            for (int n = 0; n < tiers.Count; n++)
+            {
+                var go = new GameObject($"Floor_FruitStand_{n + 1}");
+                Undo.RegisterCreatedObjectUndo(go, "Add fruit stand floors");
+                go.transform.SetParent(planks.transform, false);
+                go.transform.position = new Vector3(b.center.x, tiers[n] - size.y * 0.5f, b.center.z);
+                go.AddComponent<BoxCollider>().size = size;
+            }
+            EditorSceneManager.MarkSceneDirty(_scene);
+            return $"{stand.name}: floors on {tiers.Count} shelves at {string.Join(", ", tiers.Select(y => y.ToString("0.00")))} m, "
+                   + $"x {b.min.x:0.00} to {b.max.x:0.00}, z {b.min.z:0.00} to {b.max.z:0.00}";
+        }
+
+        static void ClimbableSides(Transform t, float pullUpDepth)
+        {
+            string name = t.name;
             Bounds b = ColliderBounds(t.gameObject);
             var sides = new List<string>();
             // Other furniture, by its bounds too: a hollow mesh collider (the sink cabinet) has empty space inside it.

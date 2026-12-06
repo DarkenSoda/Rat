@@ -1,13 +1,16 @@
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace RatGame
 {
     /// <summary>
     /// Sits on the camera follow target. Cinemachine does the damped following; this script
     ///  - places the target at the rat (clamped so the kitchen edges stay in frame),
-    ///  - eases the camera in when the rat goes deeper (W) and out when it comes closer (S).
-    /// The player never controls the camera.
+    ///  - eases the camera in when the rat goes deeper (W) and out when it comes closer (S),
+    ///  - shifts the view a little while an arrow key is held (Up/Left/Right when nothing blocks the camera, Down only
+    ///    when the rat is above the kitchen floor), and glides back to the rat on release,
+    ///  - jolts the view briefly when the rat lands from a high drop (feel only).
     ///
     /// The camera's own facing (the RatCamera's yaw, snapped to a world axis) is the view: it sets <see cref="RatView"/>,
     /// so input and climbing follow the screen whichever way the kitchen faces. Lateral limits are measured along the
@@ -59,11 +62,42 @@ namespace RatGame
         [Tooltip("What can hide the rat. Ignore Raycast (invisible barriers) never does")]
         public LayerMask occluders = Physics.DefaultRaycastLayers & ~(1 << 2);
 
+        /// <summary>This frame's landing jolt, added to the camera after Cinemachine's damping (see <see cref="CameraShake"/>).</summary>
+        public Vector3 Shake { get; private set; }
+
         /// <summary>True while the camera has a clear line to the rat (see <see cref="RatReveal"/>).</summary>
         public bool RatVisible { get; private set; } = true;
 
+        [Header("Arrow-key look (hold to shift, release to glide back)")]
+        [Tooltip("Furthest the arrows shift the view, in rat heights")]
+        public float lookShift = 2f;
+        public float lookShiftSmoothTime = 0.35f;
+        [Tooltip("The camera keeps this far from anything that blocks the shift, in rat heights")]
+        public float lookShiftClearance = 0.3f;
+        [Tooltip("Down works only while the rat's feet are this far above the floor it started on, in rat heights")]
+        public float aboveFloorHeight = 0.5f;
+
+        [Header("Landing shake (feel only: falls stay safe and silent)")]
+        [Tooltip("A drop shorter than this lands without a shake, in rat heights (jumping off things the rat jumps onto)")]
+        public float shakeMinDrop = 3f;
+        [Tooltip("A drop this long or longer gives the full shake, in rat heights")]
+        public float shakeFullDrop = 8f;
+        [Tooltip("How far the view jolts on the strongest landing, in rat heights")]
+        public float shakeAmplitude = 0.4f;
+        [Tooltip("Seconds the shake takes to die away")]
+        public float shakeDuration = 0.45f;
+        [Tooltip("Jolts per second")]
+        public float shakeFrequency = 22f;
+
         float _distance;
         float _distanceVelocity;
+        RatInput _input;
+        RatController _controller;
+        bool _wasOnGround = true;
+        float _fallTopY;
+        float _shakeStrength, _shakeTime = float.MaxValue, _shakeSeed;
+        float _floorY;
+        float _shiftX, _shiftY, _shiftXVelocity, _shiftYVelocity;
         float _turn, _turnVelocity, _turnWanted;
         float _rise = 1f, _riseVelocity, _riseWanted = 1f;
         float _nextCheck, _blockedFor, _plainClearFor;
@@ -77,13 +111,25 @@ namespace RatGame
 
         void Awake()
         {
-            if (follow != null) RatView.SetFrom(follow.transform);
+            if (follow != null)
+            {
+                RatView.SetFrom(follow.transform);
+                // The follow damping would smooth a jolt away: the shake goes on after it.
+                var shake = follow.GetComponent<CameraShake>();
+                if (shake == null) shake = follow.gameObject.AddComponent<CameraShake>();
+                shake.rig = this;
+            }
         }
 
         void Start()
         {
             _distance = frontDistance;
-            if (rat != null) Snap();
+            if (rat == null) return;
+            _input = rat.GetComponent<RatInput>();
+            _controller = rat.GetComponent<RatController>();
+            _fallTopY = rat.position.y;
+            _floorY = rat.position.y;
+            Snap();
         }
 
         void LateUpdate()
@@ -93,12 +139,15 @@ namespace RatGame
             Vector3 p = rat.position;
             UpdateZone(p, false);
             Vector3 look = LookPoint(p);
-            transform.position = look;
 
-            if (follow == null) return;
+            if (follow == null) { transform.position = look; return; }
             float t = Mathf.InverseLerp(depthNear, depthFar, RatView.Depth(p));
             float wanted = Mathf.Lerp(frontDistance, backDistance, t);
             _distance = Mathf.SmoothDamp(_distance, wanted, ref _distanceVelocity, zoomSmoothTime);
+
+            look = ShiftLook(look, p);
+            transform.position = look;
+            Shake = LandingShake(p);
 
             if (avoidOcclusion && Time.time >= _nextCheck)
             {
@@ -116,6 +165,112 @@ namespace RatGame
         }
 
         Vector3 Offset(Vector3 look) => Offset(_turn, _rise, look);
+
+        /// <summary>
+        /// Keeps the highest point since the rat left the ground (or let go of a climb). Landing after a drop of at least
+        /// <see cref="shakeMinDrop"/> jolts the view, harder for longer drops, dying away over <see cref="shakeDuration"/>.
+        /// The jolt moves the camera without turning it; <see cref="CameraShake"/> applies it.
+        /// </summary>
+        Vector3 LandingShake(Vector3 ratPosition)
+        {
+            float size = RatSize.Of(rat);
+            // Climbing is not falling: a fall starts where the rat lets go.
+            bool climbing = _controller != null && _controller.ExternalControl;
+            bool onGround = climbing || _controller == null || _controller.Grounded;
+            if (onGround)
+            {
+                if (!_wasOnGround && !climbing)
+                {
+                    float drop = (_fallTopY - ratPosition.y) / size;
+                    if (drop >= shakeMinDrop)
+                    {
+                        _shakeStrength = Mathf.Lerp(0.5f, 1f, Mathf.InverseLerp(shakeMinDrop, shakeFullDrop, drop));
+                        _shakeTime = 0f;
+                        _shakeSeed = Random.value * 100f;
+                    }
+                }
+                _fallTopY = ratPosition.y;
+            }
+            else _fallTopY = Mathf.Max(_fallTopY, ratPosition.y);
+            _wasOnGround = onGround;
+
+            if (_shakeTime >= shakeDuration) return Vector3.zero;
+            _shakeTime += Time.deltaTime;
+            float fade = 1f - Mathf.Clamp01(_shakeTime / shakeDuration);
+            float amount = shakeAmplitude * size * _shakeStrength * fade * fade;
+            float t = _shakeTime * shakeFrequency;
+            // Mostly up and down, like a thud; a little sideways.
+            float y = (Mathf.PerlinNoise(_shakeSeed, t) * 2f - 1f) * amount;
+            float x = (Mathf.PerlinNoise(_shakeSeed + 17f, t) * 2f - 1f) * amount * 0.5f;
+            return Vector3.up * y + RatView.Right * x;
+        }
+
+        /// <summary>
+        /// Arrow keys: while held, the view slides up to <see cref="lookShift"/> rat heights that way; released, it glides
+        /// back. Each direction stops short of anything in the camera's way (furniture above, walls at the sides) and of
+        /// the kitchen ends and ceiling. Down works only when the rat is up off the floor.
+        /// </summary>
+        Vector3 ShiftLook(Vector3 look, Vector3 ratPosition)
+        {
+            float size = RatSize.Of(rat);
+            float max = lookShift * size;
+            var keyboard = Keyboard.current;
+            bool canLook = keyboard != null && (_input == null || !_input.Locked);
+            float x = 0f, y = 0f;
+            if (canLook)
+            {
+                if (keyboard.rightArrowKey.isPressed) x += max;
+                if (keyboard.leftArrowKey.isPressed) x -= max;
+                if (keyboard.upArrowKey.isPressed) y += max;
+                if (keyboard.downArrowKey.isPressed && ratPosition.y > _floorY + aboveFloorHeight * size) y -= max;
+            }
+
+            Vector3 right = RatView.Right;
+            Vector3 camera = look + Offset(look);
+
+            // Sideways: no further than a wall or object beside the camera, or the kitchen ends.
+            // Checked on the side being looked toward, or (while gliding back) the side the view is still shifted to.
+            float sign = x != 0f ? Mathf.Sign(x) : _shiftX >= 0f ? 1f : -1f;
+            float limitX = Room(camera, right * sign, max, size);
+            float along = Vector3.Dot(right, RatView.BaseRight) * sign;
+            if (Mathf.Abs(along) > 0.1f)
+            {
+                float lateral = Vector3.Dot(look, RatView.BaseRight);
+                float endRoom = Mathf.Max(0f, along > 0f ? lookMaxX - lateral : lateral - lookMinX) / Mathf.Abs(along);
+                limitX = Mathf.Min(limitX, Mathf.Lerp(endRoom, max, _zoneFree));
+            }
+            x = Mathf.Clamp(x, -limitX, limitX);
+            _shiftX = Mathf.SmoothDamp(_shiftX, x, ref _shiftXVelocity, lookShiftSmoothTime);
+            _shiftX = sign > 0f ? Mathf.Min(_shiftX, limitX) : Mathf.Max(_shiftX, -limitX);
+
+            // Up / down: no further than whatever is above or below the (sideways-shifted) camera, the ceiling or the floor limit.
+            Vector3 shifted = camera + right * _shiftX;
+            float up = Mathf.Min(Room(shifted, Vector3.up, max, size), Mathf.Max(0f, maxCameraY - camera.y));
+            float down = Mathf.Min(Room(shifted, Vector3.down, max, size), Mathf.Max(0f, look.y - lookMinY));
+            y = Mathf.Clamp(y, -down, up);
+            _shiftY = Mathf.SmoothDamp(_shiftY, y, ref _shiftYVelocity, lookShiftSmoothTime);
+            _shiftY = Mathf.Clamp(_shiftY, -down, up);
+
+            return look + right * _shiftX + Vector3.up * _shiftY;
+        }
+
+        /// <summary>How far the camera can move from <paramref name="from"/> along <paramref name="direction"/> (up to max) before it would touch something.</summary>
+        float Room(Vector3 from, Vector3 direction, float max, float size)
+        {
+            float radius = lookShiftClearance * size;
+            int count = Physics.SphereCastNonAlloc(from, radius, direction, _hits, max, occluders, QueryTriggerInteraction.Ignore);
+            float room = max;
+            for (int i = 0; i < count; i++)
+            {
+                var c = _hits[i].collider;
+                if (c.transform.IsChildOf(rat)) continue;
+                var carried = c.GetComponentInParent<Carryable>();
+                if (carried != null && carried.IsHeld) continue;
+                // A hit at distance 0 means the sphere already overlaps it at the start: then the camera does not shift that way.
+                room = Mathf.Min(room, _hits[i].distance);
+            }
+            return room;
+        }
 
         /// <summary>Blends toward the angle of the <see cref="CameraZone"/> the rat is in (or the normal view outside any).</summary>
         void UpdateZone(Vector3 p, bool snap)

@@ -9,6 +9,9 @@ namespace RatGame
     /// Goes on every physics object that can make noise: loose props, stepping blocks and heavy objects. Never on cheese.
     /// Reports how hard it hits things; <see cref="NoiseSystem"/> decides whether that is loud.
     /// </summary>
+    // Clicking the prop in the Scene view selects this physics parent, not the art inside it: dragging the art alone
+    // would leave the collider behind.
+    [SelectionBase]
     [RequireComponent(typeof(Rigidbody))]
     public class NoiseMaker : MonoBehaviour
     {

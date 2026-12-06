@@ -12,8 +12,9 @@ Keyboard and mouse. Rules behind these inputs are in [GAME_DESIGN.md](GAME_DESIG
 | **Space** | Jump | Nothing | Jump off backwards |
 | **Hold LMB** | Grip what the rat faces (A-10) | Keep holding | Keep holding |
 | **Release LMB** | Put down what is carried | Let go | Let go and fall |
+| **Arrows (hold)** | Shift the camera a little; Down only when off the floor | Same | Same |
 
-There is no run key, no pause key and no camera control.
+There is no run key and no pause key. The arrow keys only shift the camera (they no longer move the rat); see [GAME_DESIGN.md section 6](GAME_DESIGN.md#6-camera-behavior).
 
 ## What hold LMB does
 

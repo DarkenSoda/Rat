@@ -61,6 +61,7 @@ The tension comes from three things pulling against each other: the timer (hurry
 | WASD | Move. Also push/pull direction and climb direction |
 | Space | Jump. While climbing: jump off backwards |
 | Left mouse (hold) | Grip: carry light objects, grab heavy objects, grab edges and climbable surfaces |
+| Arrow keys (hold) | Shift the camera a little (see [section 6](#6-camera-behavior)). Arrows do not move the rat |
 
 Hold LMB to grip, release to let go. There is no toggle.
 Full context rules, the input-by-state table and UI are in [CONTROLS_AND_UI.md](CONTROLS_AND_UI.md).
@@ -97,7 +98,7 @@ Tip: carry clips can be an upper-body layer over the normal locomotion and jump 
 
 ## 6. Camera behavior
 
-Automated with Cinemachine. The player never controls it. Side-scroller feel with a front-facing perspective.
+Automated with Cinemachine. Side-scroller feel with a front-facing perspective. The only player control is a small look shift with the arrow keys (added 2026-12-06 at the user's request).
 
 | Rat does | Camera does |
 |---|---|
@@ -108,6 +109,10 @@ Automated with Cinemachine. The player never controls it. Side-scroller feel wit
 | Intro | Frames the terrier, then the rat, then the kitchen. Player has no control |
 
 All motion is smooth and damped. The rat and nearby interactive areas must stay visible.
+
+**Arrow-key look (confirmed 2026-12-06).** While an arrow is held the view slides up to about 2 rat heights that way; on release it glides back to the rat. Up, Left and Right shift only as far as nothing (furniture, a wall, the kitchen ends, the ceiling) blocks the camera. Down works only while the rat is up off the kitchen floor (on furniture or climbing), and also stops at anything below the camera. No shift during the intro or after the run ends.
+
+**Landing shake (added 2026-12-06 at the user's request).** When the rat lands after dropping from a height, the view jolts briefly (mostly up and down, gone in under half a second). Longer drops jolt harder. It is camera feel only: falls stay safe and silent (section 3), and the shake changes nothing in play. Starting values (not play-tested): no shake below a drop of 3 rat heights, full strength from 8 rat heights. Letting go of a climb counts as a drop from where the rat let go; climbing down does not.
 
 ## 7. Kitchen environment and level design
 
@@ -309,6 +314,7 @@ Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those
 | Circle hold on rat | about 2 s | Confirmed |
 | Body points / blocked needed | 3 (at 0.1, 0.5 and 0.9 units) / 2 | Confirmed. Heights set on Day 2 |
 | Hard impact speed | 4.5 units/s (a free fall of about 1 unit) | Set on Day 2, not play-tested by people yet |
+| Landing shake | From a 3 rat-height drop (full at 8), up to 0.4 rat heights for 0.45 s (made stronger 2026-12-06) (`RatCameraRig` shake fields) | Set 2026-12-06, not play-tested |
 | Move speed | 3 units/s (was 4) | Set on Day 1, play-tested 2026-11-25; 25% slower on 2026-11-27, with every rat speed and action time |
 | Jump height | 1.5 units | Set on Day 1, play-tested 2026-11-25 |
 | Jump distance | about 1.9 units at the slower walk (was 2.5; level gaps are at most 1.5). Jump height and gravity unchanged | Set on Day 1, play-tested 2026-11-25; distance follows the walk since 2026-11-27 |
@@ -359,5 +365,7 @@ Numbers 14 to 23 were reviewed on 2026-11-25 and are now confirmed in the sectio
 Not requested or explicitly declined. Do not add without approval.
 
 Run or sprint key, throwing, stamina, health or fall damage, inventory, checkpoints, pause menu, on-screen control prompts, player-controlled camera, visible homeowner character, homeowner AI or pathfinding, other enemies, scoring, difficulty modes, saving, multiple levels, gamepad support.
+
+The player-controlled camera is limited to the arrow-key look shift in [section 6](#6-camera-behavior) (approved 2026-12-06); free camera control is still out of scope.
 
 Approved exceptions (2026-11-28): the win-screen stars (display only, not a score system), saving the audio settings, and keyboard / gamepad navigation in menus. Gameplay is still keyboard and mouse only.

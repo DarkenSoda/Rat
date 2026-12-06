@@ -37,21 +37,66 @@ namespace RatGame.EditorTools
         public static List<string> FixAll()
         {
             var fixedNames = new List<string>();
-            foreach (var body in Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-            {
-                if (!IsMisplaced(body, out Bounds art)) continue;
-                Undo.RegisterFullObjectHierarchyUndo(body.gameObject, "Fix prop collider");
-                Recentre(body.transform, art.center);
-                string oldMesh = OldColliderMesh(body);
-                var baked = GameplaySceneBuilder.BakePropCollider(body.gameObject);
-                // The new mesh takes the old one's file name, so the asset keeps its name and only its contents change.
-                if (DeleteIfUnused(oldMesh) && baked != null)
-                    AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(baked.sharedMesh), System.IO.Path.GetFileNameWithoutExtension(oldMesh));
-                EditorSceneManager.MarkSceneDirty(body.gameObject.scene);
-                fixedNames.Add(body.name);
-            }
+            var bodies = Object.FindObjectsByType<Rigidbody>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            foreach (var body in bodies)
+                foreach (string split in SplitCopies(body)) fixedNames.Add($"{split} (split out of {body.name})");
+            foreach (var body in bodies)
+                if (Fix(body)) fixedNames.Add(body.name);
             AssetDatabase.SaveAssets();
             return fixedNames;
+        }
+
+        /// <summary>
+        /// A copy of a prop's art pasted into the same physics parent and moved away (a duplicated pot dragged onto the
+        /// microwave) would share one collider stretched across both. Each art child that does not touch the first one
+        /// gets a physics parent of its own, set up like the original (same kind, mass, noise). Returns the split ones.
+        /// </summary>
+        static List<string> SplitCopies(Rigidbody body)
+        {
+            var split = new List<string>();
+            var arts = body.transform.Cast<Transform>().Where(c => c.GetComponentInChildren<Renderer>(true) != null).ToList();
+            if (arts.Count < 2) return split;
+            Bounds first = GameplaySceneBuilder.RendererBounds(arts[0].gameObject);
+            foreach (var art in arts.Skip(1))
+            {
+                if (GameplaySceneBuilder.RendererBounds(art.gameObject).Intersects(first)) continue;
+                Undo.SetTransformParent(art, body.transform.parent, "Split prop copy");
+                var go = GameplaySceneBuilder.Wrap(art.gameObject);
+                Undo.RegisterCreatedObjectUndo(go, "Split prop copy");
+                GameplaySceneBuilder.BakePropCollider(go);
+
+                var copy = go.AddComponent<Rigidbody>();
+                copy.mass = body.mass;
+                copy.isKinematic = body.isKinematic;
+                copy.interpolation = body.interpolation;
+                copy.collisionDetectionMode = body.collisionDetectionMode;
+                copy.constraints = body.constraints;
+                var noise = body.GetComponent<NoiseMaker>();
+                if (noise != null) go.AddComponent<NoiseMaker>().material = noise.material;
+                if (body.GetComponent<HeavyObject>() != null) go.AddComponent<HeavyObject>();
+                // Plain carryables only: a copied cheese would be a sixth cheese.
+                var carry = body.GetComponent<Carryable>();
+                if (carry != null && carry.GetType() == typeof(Carryable)) go.AddComponent<Carryable>();
+
+                EditorSceneManager.MarkSceneDirty(go.scene);
+                split.Add(go.name);
+            }
+            return split;
+        }
+
+        /// <summary>Re-centres one prop's physics parent on its art and re-bakes the collider, if it is out of place. True if it was.</summary>
+        public static bool Fix(Rigidbody body)
+        {
+            if (!IsMisplaced(body, out Bounds art)) return false;
+            Undo.RegisterFullObjectHierarchyUndo(body.gameObject, "Fix prop collider");
+            Recentre(body.transform, art.center);
+            string oldMesh = OldColliderMesh(body);
+            var baked = GameplaySceneBuilder.BakePropCollider(body.gameObject);
+            // The new mesh takes the old one's file name, so the asset keeps its name and only its contents change.
+            if (DeleteIfUnused(oldMesh) && baked != null)
+                AssetDatabase.RenameAsset(AssetDatabase.GetAssetPath(baked.sharedMesh), System.IO.Path.GetFileNameWithoutExtension(oldMesh));
+            EditorSceneManager.MarkSceneDirty(body.gameObject.scene);
+            return true;
         }
 
         static bool IsMisplaced(Rigidbody body, out Bounds art)

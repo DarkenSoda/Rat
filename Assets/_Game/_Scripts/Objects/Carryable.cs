@@ -6,6 +6,9 @@ namespace RatGame
     /// A light object: the rat picks it up with grip, carries it (one at a time), and puts it down by releasing grip.
     /// Used for cheese, clutter to clear, and stepping blocks.
     /// </summary>
+    // Clicking the prop in the Scene view selects this physics parent, not the art inside it: dragging the art alone
+    // would leave the collider behind.
+    [SelectionBase]
     [RequireComponent(typeof(Rigidbody))]
     public class Carryable : MonoBehaviour
     {
