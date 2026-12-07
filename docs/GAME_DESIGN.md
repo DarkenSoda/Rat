@@ -92,7 +92,7 @@ The rat's own footsteps, jumps and landings make no noise that can wake the home
 | Heavy objects | Grab, push, pull |
 | Climbing | Edge grab / hang, move along edge, climb up, climb down, pull up onto a surface, jump off backwards |
 | Stealth | Hiding pose |
-| Intro | Coming out of the terrier |
+| Intro | Cutscene: the family sits at the table (seated idle); the children ask for cheese (asking, clapping); the rat stands up, walks out and looks around. Mixamo clips on the MOUSE character, in Art/Animation/Intro |
 
 Tip: carry clips can be an upper-body layer over the normal locomotion and jump clips, which avoids separate carry-jump animations.
 
@@ -106,7 +106,7 @@ Automated with Cinemachine. Side-scroller feel with a front-facing perspective. 
 | Moves deeper (W) | Eases **in** slightly |
 | Moves closer (S) | Eases **out** slightly, showing more kitchen |
 | Climbs up / down | Follows vertically to show what is above or below |
-| Intro | Frames the terrier, then the rat, then the kitchen. Player has no control |
+| Intro | Cutscene shots: the family at the table inside the terrier, the rat leaving, the opening from the kitchen, then a wide view of the whole kitchen (all five cheese pieces in view, no markers) while the rat looks around, then back to the play camera. Player has no control |
 
 All motion is smooth and damped. The rat and nearby interactive areas must stay visible.
 
@@ -219,7 +219,7 @@ New noise during phases 2 to 4 is ignored.
 ## 12. Game flow
 
 1. **Title, then main menu.** Start dives into the rat hole to the main menu: Play, Options (settings), Quit.
-2. **Intro.** Today: the tutorial screen (find the cheese, beat the time, stay hidden), closed with "Got it!". Planned: camera on the terrier, rat comes out, camera introduces the rat and kitchen. No player control in either. Play from the main menu always shows it; Retry skips it.
+2. **Intro (confirmed 2026-12-07).** First the intro cutscene: inside the terrier the rat sits at the table with its four children; one after another each child asks for cheese (a chat cloud with a cheese picture over each child, in turn). The rat stands up and walks out through the opening (a normal walk, no sneaking; changed 2026-12-07), turning its head to check the kitchen is empty; meanwhile the camera pulls back over the whole kitchen, then returns to the rat. Any key, click or pad button skips to the end of the cutscene. Then the tutorial screen (find the cheese, beat the time, stay hidden), closed with "Got it!". No player control in either. Play from the main menu always shows both; Retry skips both.
 3. **Play.** Control and the timer start together **[A-1]**, when the intro ends. The timer keeps running during homeowner visits.
 4. **Cheese delivery.** Walking into the terrier while holding cheese delivers it automatically.
 5. **End.** Win screen or lose sequence.
@@ -293,7 +293,7 @@ All models, rigs and textures are **made by the team**. Rat animation clips may 
 | Third Person Starter Assets v2.0.2 | Starting point for the rat controller | **Not in project**; user imports it |
 | Cinemachine 3.1.8 | Camera | In project |
 | Input System 1.20.1 | Input | In project |
-| Timeline 1.8.13 | Candidate for the intro | In project |
+| Timeline 1.8.13 | Not used: the intro cutscene is a script (IntroCutscene) with Cinemachine shots | In project |
 | Unity CLI | Project inspection and verification | Working |
 
 Starter Assets does not cover climbing, carrying, push/pull or 2.5D rules. Those must be built. No other packages are needed; see [PROJECT_STATUS.md](PROJECT_STATUS.md) for what is installed.

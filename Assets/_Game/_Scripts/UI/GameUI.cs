@@ -84,7 +84,10 @@ namespace RatGame
             switch (state)
             {
                 case RunState.Intro:
-                    tutorial.Show(_run, this);
+                    // The intro cutscene first (when the scene has one), then the tutorial hands over control.
+                    var cutscene = FindFirstObjectByType<IntroCutscene>();
+                    if (cutscene != null && cutscene.isActiveAndEnabled) cutscene.Play(() => tutorial.Show(_run, this));
+                    else tutorial.Show(_run, this);
                     break;
                 case RunState.LoseSequence:
                     loseCircle.Play(_run.FinishLoseSequence);
