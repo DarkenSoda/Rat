@@ -92,7 +92,7 @@ The rat's own footsteps, jumps and landings make no noise that can wake the home
 | Heavy objects | Grab, push, pull |
 | Climbing | Edge grab / hang, move along edge, climb up, climb down, pull up onto a surface, jump off backwards |
 | Stealth | Hiding pose |
-| Intro | Cutscene: the family sits at the table (seated idle); the children ask for cheese (asking, clapping); the rat stands up, walks out and looks around. Mixamo clips on the MOUSE character, in Art/Animation/Intro |
+| Intro | Cutscene: the family sits at the table (seated idle); the children ask for cheese (asking, clapping); the rat stands up, walks out and looks around. Mixamo clips on the MOUSE character, in Art/Animation/Intro; the walk out is the rat's own gameplay walk, at its gameplay speed (changed 2026-12-07) |
 
 Tip: carry clips can be an upper-body layer over the normal locomotion and jump clips, which avoids separate carry-jump animations.
 
@@ -219,7 +219,7 @@ New noise during phases 2 to 4 is ignored.
 ## 12. Game flow
 
 1. **Title, then main menu.** Start dives into the rat hole to the main menu: Play, Options (settings), Quit.
-2. **Intro (confirmed 2026-12-07).** First the intro cutscene: inside the terrier the rat sits at the table with its four children; one after another each child asks for cheese (a chat cloud with a cheese picture over each child, in turn). The rat stands up and walks out through the opening (a normal walk, no sneaking; changed 2026-12-07), turning its head to check the kitchen is empty; meanwhile the camera pulls back over the whole kitchen, then returns to the rat. Any key, click or pad button skips to the end of the cutscene. Then the tutorial screen (find the cheese, beat the time, stay hidden), closed with "Got it!". No player control in either. Play from the main menu always shows both; Retry skips both.
+2. **Intro (confirmed 2026-12-07).** First the intro cutscene: inside the terrier the rat sits at the table with its four children; one after another each child asks for cheese (a chat cloud with a cheese picture over each child, in turn). The rat stands up, its chair sliding back from the table, and walks out through the opening (its normal gameplay walk, no sneaking; changed 2026-12-07), turning its head to check the kitchen is empty; meanwhile the camera pulls back over the whole kitchen, then returns to the rat. The cutscene cannot be skipped by any key, click or gamepad button (changed 2026-12-07). Then the tutorial screen (find the cheese, beat the time, stay hidden), closed with "Got it!". No player control in either. Play from the main menu always shows both; Retry skips both.
 3. **Play.** Control and the timer start together **[A-1]**, when the intro ends. The timer keeps running during homeowner visits.
 4. **Cheese delivery.** Walking into the terrier while holding cheese delivers it automatically.
 5. **End.** Win screen or lose sequence.

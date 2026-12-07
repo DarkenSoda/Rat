@@ -17,6 +17,9 @@ namespace RatGame
 
         void OnAnimatorMove() => _delta += _animator.deltaPosition;
 
+        /// <summary>The shared walk clip's footstep event (RatController answers it in gameplay); silent here.</summary>
+        void OnFootstep(AnimationEvent evt) { }
+
         /// <summary>The root movement since the last call (world units).</summary>
         public Vector3 Take()
         {

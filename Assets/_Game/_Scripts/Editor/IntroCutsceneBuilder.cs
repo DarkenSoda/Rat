@@ -30,14 +30,17 @@ namespace RatGame.EditorTools
         const string UnlitSpriteMaterial = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
         const string RootName = "IntroCutscene";
 
-        /// <summary>Mixamo file name (after the @), state name, loops, root travel kept (walks) or baked into the pose.</summary>
+        /// <summary>The gameplay rat's own upright walk, shared with its locomotion (its import settings are left alone).</summary>
+        const string WalkClipPath = "Assets/Starter Assets/Runtime/ThirdPersonController/Character/Animations/Locomotion--Walk_N.anim.fbx";
+
+        /// <summary>Mixamo file name (after the @), or a full asset path for a shared clip; state name, loops, root travel kept (walks) or baked into the pose.</summary>
         static readonly (string file, string state, bool loop, bool travel)[] Clips =
         {
             ("Seated Idle", "SitIdle", true, false),
             ("Asking Question", "AskQuestion", false, false),
             ("Sitting Clap", "AskClap", false, false),
             ("Stand Up", "StandUp", false, false),
-            ("Walking", "Walk", true, true),
+            (WalkClipPath, "Walk", true, true),
             ("Sneak Walk", "Sneak", true, true),
             ("Nervously Look Around", "LookAround", true, false),
         };
@@ -92,6 +95,7 @@ namespace RatGame.EditorTools
         {
             foreach (var c in Clips)
             {
+                if (IsShared(c.file)) continue;
                 string path = PathFor(c.file);
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 if (importer == null) { Debug.LogError($"[IntroCutsceneBuilder] Missing Mixamo clip {path}"); continue; }
@@ -122,9 +126,11 @@ namespace RatGame.EditorTools
             }
         }
 
+        static bool IsShared(string file) => file.StartsWith("Assets/");
+
         static AnimationClip LoadClip(string file)
         {
-            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(PathFor(file)))
+            foreach (var o in AssetDatabase.LoadAllAssetsAtPath(IsShared(file) ? file : PathFor(file)))
                 if (o is AnimationClip clip && !clip.name.StartsWith("__preview__")) return clip;
             return null;
         }
@@ -264,6 +270,8 @@ namespace RatGame.EditorTools
             for (int i = 0; i < ChildAngles.Length; i++)
                 seats.Add(MakeChair(kitchenChair, chairFacing, furniture, $"Chair Child {i + 1}", centre, ChildAngles[i], ChildChairRadius, ChildChairScale));
             Physics.SyncTransforms();
+            cutscene.parentChair = seats[0].chair;
+            cutscene.table = table.transform;
 
             // The family.
             var cast = new GameObject("Family").transform;

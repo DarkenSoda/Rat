@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
-using UnityEngine.InputSystem;
 using UnityEngine.Serialization;
 
 namespace RatGame
@@ -12,7 +11,7 @@ namespace RatGame
     /// Retry skips it). Inside the terrier the rat sits at the table with its four children; one after another they ask for
     /// cheese (a chat cloud with a cheese picture). The rat stands up and walks out through the opening, looking left
     /// and right. While it looks around the camera pulls back over the whole kitchen (where the cheese is), then comes back
-    /// to the rat, and the tutorial follows. Any key or click skips to the end.
+    /// to the rat, and the tutorial follows. No input skips it.
     ///
     /// The rat in the cutscene is an actor: a copy of the rat model with its own Animator. The player's rat waits, hidden,
     /// at its start spot by the opening, where the actor ends up, and the two swap at the end. Built by
@@ -39,6 +38,12 @@ namespace RatGame
         [Header("Path")]
         [Tooltip("Beside the rat's chair: it steps here while standing up")]
         public Transform standSpot;
+        [Tooltip("The rat's chair: slides back from the table as the rat stands up")]
+        public Transform parentChair;
+        [Tooltip("The family table (the chair slides away from its centre)")]
+        public Transform table;
+        [Tooltip("How far the chair slides back (world units)")]
+        public float chairPushBack = 0.05f;
         [Tooltip("Where the rat walks after standing up, in order. The player's rat's position is added as the last point")]
         public Transform[] walkPath;
         [Tooltip("Heading for the point with this index, the camera cuts to the peek shot (outside the opening)")]
@@ -46,8 +51,8 @@ namespace RatGame
         public int peekShotFrom = 1;
         [Tooltip("Playback speed of the stand-up clip (1 = as downloaded, about 4.8 s)")]
         [Min(0.1f)] public float standUpSpeed = 2f;
-        [Tooltip("Playback speed of the walk; the rat covers ground faster in step with it")]
-        [Min(0.1f)] public float walkSpeed = 1.5f;
+        [Tooltip("Walk pace as a multiple of the player rat's own walking speed (1 = the same); the walk animation keeps step")]
+        [Min(0.1f)] public float walkSpeed = 1f;
         public float turnSpeed = 360f;
         [Tooltip("Within this distance a point counts as reached")]
         public float reachDistance = 0.03f;
@@ -88,6 +93,7 @@ namespace RatGame
         bool _finished;
         float _walkY;
         CutsceneActorMotion _motion;
+        float _walkPace;
 
         void Awake()
         {
@@ -118,19 +124,6 @@ namespace RatGame
             Finish();
         }
 
-        void Update()
-        {
-            if (IsPlaying && !_finished && SkipPressed()) Skip();
-        }
-
-        static bool SkipPressed()
-        {
-            if (Keyboard.current != null && Keyboard.current.anyKey.wasPressedThisFrame) return true;
-            if (Mouse.current != null && (Mouse.current.leftButton.wasPressedThisFrame || Mouse.current.rightButton.wasPressedThisFrame)) return true;
-            var pad = Gamepad.current;
-            return pad != null && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame);
-        }
-
         IEnumerator Run()
         {
             Begin();
@@ -157,7 +150,7 @@ namespace RatGame
 
             Vector3 end = playerRat.position;
             int count = walkPath.Length + 1;
-            parent.speed = walkSpeed;
+            SetWalkPace();
             parent.CrossFadeInFixedTime(Walk, 0.3f);
             for (int i = 0; i < count; i++)
             {
@@ -193,13 +186,41 @@ namespace RatGame
             to.y = _walkY;
             float length = ClipLength("StandUp", 3f) / Mathf.Max(0.1f, parent.speed);
 
+            // The chair slides straight back from the table during the first part of the stand-up.
+            Vector3 chairFrom = parentChair != null ? parentChair.position : Vector3.zero, chairTo = chairFrom;
+            if (parentChair != null && table != null)
+            {
+                Vector3 back = parentChair.position - table.position;
+                back.y = 0f;
+                if (back.sqrMagnitude > 1e-6f) chairTo = chairFrom + back.normalized * chairPushBack;
+            }
+
             for (float k = 0f; k < 1f; k += Time.deltaTime / (length * 0.9f))
             {
                 t.position = Vector3.Lerp(from, to, Mathf.SmoothStep(0f, 1f, k));
+                if (parentChair != null) parentChair.position = Vector3.Lerp(chairFrom, chairTo, Mathf.SmoothStep(0f, 1f, k * 2.5f));
                 yield return null;
             }
             t.position = to;
+            if (parentChair != null) parentChair.position = chairTo;
             _motion.Take();
+        }
+
+        /// <summary>
+        /// The walk clip is the player rat's own in-place walk: move at the player's walking speed (times
+        /// <see cref="walkSpeed"/>) and play the clip at the rate RatController uses, so the feet stay planted.
+        /// </summary>
+        void SetWalkPace()
+        {
+            var rat = playerRat != null ? playerRat.GetComponentInParent<RatController>() : null;
+            if (rat == null)
+            {
+                _walkPace = 0f;
+                parent.speed = walkSpeed;
+                return;
+            }
+            _walkPace = rat.MoveSpeed * walkSpeed;
+            parent.speed = _walkPace / Mathf.Max(0.0001f, rat.walkClipSpeed * rat.transform.lossyScale.y);
         }
 
         /// <summary>Seconds the named clip lasts at normal speed.</summary>
@@ -226,8 +247,8 @@ namespace RatGame
                 var look = Quaternion.LookRotation(to.normalized, Vector3.up);
                 t.rotation = Quaternion.RotateTowards(t.rotation, look, turnSpeed * Time.deltaTime);
 
-                // Root motion sets the pace; only its forward part is used, so the rat stays on the path.
-                float step = Mathf.Max(0f, Vector3.Dot(_motion.Take(), t.forward));
+                // The player's pace, or for a clip that travels, its root motion (only the forward part, to stay on the path).
+                float step = _walkPace > 0f ? _walkPace * Time.deltaTime : Mathf.Max(0f, Vector3.Dot(_motion.Take(), t.forward));
                 Vector3 p = Vector3.MoveTowards(t.position, target, step);
                 p.y = _walkY;
                 t.position = p;

@@ -1,14 +1,17 @@
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace RatGame
 {
     /// <summary>
     /// A circle that shows the rat through whatever hides it (a table, a chair, a cabinet). A second camera copies
-    /// the main one, but its near clip plane is set just in front of the rat: everything between the camera and the rat is
-    /// cut away by depth, the rat and what is behind it still draw. That picture is shown in a circle around the rat only
+    /// the main one but leaves out the objects that block the rat (found with rays from the camera to the rat), whole,
+    /// so nothing in the circle is sliced; they still cast their shadows, so the light around the rat stays the same. That picture is shown in a circle around the rat only
     /// while the main camera has no clear line to it, fading in and out. It is placed right after Cinemachine has moved
     /// the camera, so it never trails the rat, and only appears or goes after the view has stayed blocked or clear for a
     /// moment, so it never flickers. The art's materials are not changed. Goes on the main camera.
@@ -39,8 +42,11 @@ namespace RatGame
         public float hideDelay = 0.4f;
         [Tooltip("Render the see-through picture at this share of the screen resolution")]
         [Range(0.25f, 1f)] public float resolution = 0.5f;
-        [Tooltip("The cut sits this many rat heights in front of the rat's centre")]
-        public float cutInFront = 0.8f;
+        [Tooltip("An object is left out only where it blocks the view at least this many rat heights in front of the rat's " +
+                 "centre, so what the rat stands on or leans against stays")]
+        [FormerlySerializedAs("cutInFront")] public float blockerInFront = 0.8f;
+        [Tooltip("Seconds a blocker stays left out after the rays last hit it, so the circle does not flicker")]
+        public float blockerHold = 0.3f;
 
         /// <summary>0 hidden, 1 fully shown.</summary>
         public float Shown { get; private set; }
@@ -55,6 +61,11 @@ namespace RatGame
         float _changeFor;
         int _placedFrame = -1;
         readonly RaycastHit[] _hits = new RaycastHit[16];
+        readonly Dictionary<Renderer, float> _blockers = new Dictionary<Renderer, float>(); // renderer -> time last hit
+        readonly List<Renderer> _expired = new List<Renderer>();
+        readonly List<(Renderer renderer, ShadowCastingMode mode)> _hidden = new List<(Renderer, ShadowCastingMode)>();
+        readonly List<Renderer> _found = new List<Renderer>();
+        const int CircleRays = 8; // per ring; two rings cover the circle
 
         void Awake()
         {
@@ -63,8 +74,51 @@ namespace RatGame
             BuildUI();
         }
 
-        void OnEnable() => CinemachineCore.CameraUpdatedEvent.AddListener(OnCameraUpdated);
-        void OnDisable() => CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCameraUpdated);
+        void OnEnable()
+        {
+            CinemachineCore.CameraUpdatedEvent.AddListener(OnCameraUpdated);
+            RenderPipelineManager.beginCameraRendering += OnBeginCamera;
+            RenderPipelineManager.endCameraRendering += OnEndCamera;
+        }
+
+        void OnDisable()
+        {
+            CinemachineCore.CameraUpdatedEvent.RemoveListener(OnCameraUpdated);
+            RenderPipelineManager.beginCameraRendering -= OnBeginCamera;
+            RenderPipelineManager.endCameraRendering -= OnEndCamera;
+            ShowBlockers();
+            _blockers.Clear();
+        }
+
+        /// <summary>For the reveal camera only: the blockers draw nothing but their shadows.</summary>
+        void OnBeginCamera(ScriptableRenderContext context, Camera cam)
+        {
+            if (cam != _reveal) return;
+            ShowBlockers();
+            foreach (var r in _blockers.Keys)
+            {
+                if (r == null || !r.enabled) continue;
+                _hidden.Add((r, r.shadowCastingMode));
+                if (r.shadowCastingMode == ShadowCastingMode.Off) r.forceRenderingOff = true;
+                else r.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            }
+        }
+
+        void OnEndCamera(ScriptableRenderContext context, Camera cam)
+        {
+            if (cam == _reveal) ShowBlockers();
+        }
+
+        void ShowBlockers()
+        {
+            foreach (var (r, mode) in _hidden)
+            {
+                if (r == null) continue;
+                r.shadowCastingMode = mode;
+                r.forceRenderingOff = false;
+            }
+            _hidden.Clear();
+        }
 
         void OnCameraUpdated(CinemachineBrain brain)
         {
@@ -175,7 +229,7 @@ namespace RatGame
             _reveal.transform.SetPositionAndRotation(_main.transform.position, _main.transform.rotation);
             _reveal.fieldOfView = _main.fieldOfView;
             _reveal.farClipPlane = _main.farClipPlane;
-            _reveal.nearClipPlane = Mathf.Max(0.01f, depth - cutInFront * size);
+            _reveal.nearClipPlane = _main.nearClipPlane;
 
             // Circle sized to the rat on screen, centred on it.
             float ratPixels = Mathf.Abs(_main.WorldToScreenPoint(centre + _main.transform.up * size).y - screen.y);
@@ -185,9 +239,64 @@ namespace RatGame
             _rim.sizeDelta = Vector2.one * (outer / scale);
             _rim.anchoredPosition = new Vector2(screen.x, screen.y) / scale;
 
+            float worldPerPixel = 2f * depth * Mathf.Tan(0.5f * _main.fieldOfView * Mathf.Deg2Rad) / Screen.height;
+            FindBlockers(centre, size, depth, 0.5f * diameter * worldPerPixel);
+
             float inner = diameter;
             _picture.uvRect = new Rect((screen.x - inner * 0.5f) / Screen.width, (screen.y - inner * 0.5f) / Screen.height,
                                        inner / Screen.width, inner / Screen.height);
+        }
+
+        /// <summary>
+        /// Rays from the camera to points over the rat (centre, head, feet and sides) and across the rest of the circle, at
+        /// the rat's distance: every object they hit well in front of the rat is a blocker, so nothing in the circle is
+        /// covered. Across the circle, floors and tops (facing up) are kept: the rat stands on them. Blockers stay a
+        /// moment after the last hit.
+        /// </summary>
+        void FindBlockers(Vector3 centre, float size, float depth, float radius)
+        {
+            Vector3 from = _main.transform.position;
+            Vector3 camRight = _main.transform.right, camUp = _main.transform.up;
+            Vector3 right = camRight * (0.35f * size), up = Vector3.up * (0.4f * size);
+            float now = Time.time;
+            for (int p = 0; p < 7 + 2 * CircleRays; p++)
+            {
+                bool onRat = p < 7;
+                Vector3 to;
+                if (onRat) to = centre + p switch { 1 => up, 2 => -up, 3 => right, 4 => -right, 5 => up + right, 6 => up - right, _ => Vector3.zero };
+                else
+                {
+                    int k = p - 7;
+                    float angle = (k % CircleRays + (k < CircleRays ? 0f : 0.5f)) * (2f * Mathf.PI / CircleRays);
+                    float r = radius * (k < CircleRays ? 0.92f : 0.55f);
+                    to = centre + (camRight * Mathf.Cos(angle) + camUp * Mathf.Sin(angle)) * r;
+                }
+                Vector3 d = to - from;
+                float length = d.magnitude;
+                if (length < 1e-4f) continue;
+                d /= length;
+                float reach = Mathf.Max(0f, length - blockerInFront * size * length / Mathf.Max(depth, 1e-4f));
+                int count = Physics.RaycastNonAlloc(from, d, _hits, reach, ~(1 << 2), QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    var col = _hits[i].collider;
+                    if (col.transform.IsChildOf(rat)) continue;
+                    if (!onRat && _hits[i].normal.y > 0.7f) continue;
+                    col.GetComponentsInChildren(_found);
+                    if (_found.Count == 0)
+                    {
+                        var own = col.GetComponentInParent<Renderer>();
+                        if (own != null) _found.Add(own);
+                    }
+                    foreach (var r in _found)
+                        if (!r.transform.IsChildOf(rat)) _blockers[r] = now;
+                }
+            }
+
+            _expired.Clear();
+            foreach (var pair in _blockers)
+                if (pair.Key == null || now - pair.Value > blockerHold) _expired.Add(pair.Key);
+            foreach (var r in _expired) _blockers.Remove(r);
         }
 
         bool SeesRat(float size)

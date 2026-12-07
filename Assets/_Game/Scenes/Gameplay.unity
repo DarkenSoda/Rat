@@ -14549,6 +14549,7 @@ GameObject:
   m_Component:
   - component: {fileID: 556068418}
   - component: {fileID: 556068419}
+  - component: {fileID: 556068420}
   m_Layer: 0
   m_Name: Terrier Lamp
   m_TagString: Untagged
@@ -14636,6 +14637,35 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
+--- !u!114 &556068420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 556068417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
 --- !u!1 &557264684
 GameObject:
   m_ObjectHideFlags: 0
@@ -42746,10 +42776,15 @@ MonoBehaviour:
   - {fileID: 2088027432}
   playerRat: {fileID: 6494790558915405739}
   standSpot: {fileID: 1455153173}
+  parentChair: {fileID: 392933858}
+  table: {fileID: 1627182547}
+  chairPushBack: 0.05
   walkPath:
   - {fileID: 932785738}
   - {fileID: 858940657}
-  sneakFrom: 1
+  peekShotFrom: 1
+  standUpSpeed: 2
+  walkSpeed: 1
   turnSpeed: 360
   reachDistance: 0.03
   familyShot: {fileID: 176331156}
