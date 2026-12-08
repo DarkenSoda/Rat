@@ -1533,7 +1533,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.690566, g: 0.47208968, b: 0.26971158, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 10
   m_SpotAngle: 150
   m_InnerSpotAngle: 102.5614
@@ -7823,7 +7823,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.69411767, g: 0.4745098, b: 0.27058825, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 10
   m_SpotAngle: 152.08272
   m_InnerSpotAngle: 130.99751
@@ -12566,7 +12566,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.69411767, g: 0.4745098, b: 0.27058825, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 5.49
   m_SpotAngle: 159.55745
   m_InnerSpotAngle: 52.414547
@@ -14583,7 +14583,7 @@ Light:
   serializedVersion: 12
   m_Type: 2
   m_Color: {r: 1, g: 0.78, b: 0.5, a: 1}
-  m_Intensity: 1.2
+  m_Intensity: 0.45
   m_Range: 1.4
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -15302,7 +15302,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.690566, g: 0.47208968, b: 0.26971158, a: 1}
-  m_Intensity: 6.45
+  m_Intensity: 3
   m_Range: 10
   m_SpotAngle: 85.776375
   m_InnerSpotAngle: 38.337772
@@ -18207,7 +18207,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.69411767, g: 0.4745098, b: 0.27058825, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 5
   m_SpotAngle: 126.51132
   m_InnerSpotAngle: 36.38323
@@ -24314,7 +24314,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.690566, g: 0.47208968, b: 0.26971158, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 10
   m_SpotAngle: 100
   m_InnerSpotAngle: 80
@@ -37483,7 +37483,8 @@ MonoBehaviour:
   showDelay: 0.25
   hideDelay: 0.4
   resolution: 0.5
-  cutInFront: 0.8
+  blockerInFront: 0.8
+  blockerHold: 0.3
 --- !u!1 &1541254152
 GameObject:
   m_ObjectHideFlags: 0
@@ -39314,6 +39315,10 @@ PrefabInstance:
       propertyPath: m_Enabled
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 7105084095201919891, guid: 9ce396ea1916a0b49934d5eb87bdee35, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 7873b68b62ce2204193bdc1d79f002fa, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -42441,7 +42446,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.690566, g: 0.47208968, b: 0.26971158, a: 1}
-  m_Intensity: 7
+  m_Intensity: 5
   m_Range: 10
   m_SpotAngle: 70.826866
   m_InnerSpotAngle: 23.388323
@@ -47597,7 +47602,7 @@ Light:
   serializedVersion: 12
   m_Type: 0
   m_Color: {r: 0.69411767, g: 0.4745098, b: 0.27058825, a: 1}
-  m_Intensity: 10
+  m_Intensity: 5
   m_Range: 5
   m_SpotAngle: 90.7113
   m_InnerSpotAngle: 24.876083
