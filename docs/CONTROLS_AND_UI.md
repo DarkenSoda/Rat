@@ -117,7 +117,7 @@ flowchart LR
 | Cue | Where |
 |---|---|
 | Footsteps | Audio, warning and leaving phases |
-| Homeowner shadow | On the front (window) wall at the rat's side-to-side position when the visit starts, a person's height (12 rats), feet on the floor; stays put until it leaves |
+| Homeowner shadow | Projected (URP decal) onto the front (window) wall and everything in front of it (counter fronts and tops, what stands on them), level with the floor so its feet stand on the floor at the wall and at every counter, at the rat's side-to-side position when the visit starts; 16 rats tall on the wall, feet on the floor; stays put until it leaves |
 | Faint shadows | World, all game. They show where to hide |
 | Kitchen lights and strong shadows | World, while the lights are on |
 | Hiding pose | Rat |

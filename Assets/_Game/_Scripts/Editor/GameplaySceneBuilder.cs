@@ -284,9 +284,10 @@ namespace RatGame.EditorTools
             var shadow = stealth.GetComponentInChildren<HomeownerShadow>(true);
             var rat = Root("Rat").transform;
             shadow.rat = rat;
-            // On the front wall (the window wall), facing into the room. Placed at the rat when a visit starts.
+            // Projected into the front wall (the window wall) from the room. Placed at the rat when a visit starts.
             shadow.transform.SetPositionAndRotation(new Vector3(-1f, 1f, 2.87f), Quaternion.Euler(0f, 180f, 0f));
-            shadow.transform.localScale = new Vector3(7f / 12.5f, 1f, 1f); // keeps the picture's aspect
+            shadow.transform.localScale = Vector3.one;
+            shadow.aspect = 7f / 12.5f; // the picture's aspect
             var frontWall = new List<Collider>();
             foreach (string n in new[] { "Walls/wall.001 (1)", "Walls/window_wall.005", "Walls/wall.001" })
             {
@@ -296,7 +297,10 @@ namespace RatGame.EditorTools
                 else _report.Add($"WARNING: front wall part '{n}' has no collider; the homeowner shadow skips it");
             }
             shadow.frontWall = frontWall.ToArray();
-            shadow.humanToRat = 12f; // a person next to the rat
+            shadow.humanToRat = 16f; // bigger than the person: cast from a light behind them
+            shadow.reachInFront = 1.3f; // over the counters (their fronts are about 0.9 in front of the wall)
+            shadow.reachBehind = 0.3f;
+            shadow.tiltDown = 0f; // level, so the feet stand on the floor in front of the counters too
             shadow.maxAlpha = 0.9f;
             shadow.stepBob = 0.25f * S;
             shadow.leaveDistance = 8f * S;

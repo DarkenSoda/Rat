@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace RatGame.EditorTools
@@ -20,8 +21,8 @@ namespace RatGame.EditorTools
     public static class RatStealthBuilder
     {
         const string CirclePath = "Assets/_Game/Art/UI/Circle.png";
-        const string SilhouettePath = "Assets/_Game/Art/Textures/HomeownerSilhouette.png";
-        const string SilhouetteMaterialPath = "Assets/_Game/Art/Materials/HomeownerShadow.mat";
+        const string SilhouettePath = "Assets/_Game/Art/Textures/HomeownerShadowDecal.png";
+        const string SilhouetteMaterialPath = "Assets/_Game/Art/Materials/HomeownerShadowDecal.mat";
         const string WipeMaterialPath = "Assets/_Game/Art/Materials/CircleWipe.mat";
         const string WipeShader = "RatGame/UI/CircleWipe";
 
@@ -145,22 +146,91 @@ namespace RatGame.EditorTools
 
         static void BuildHomeownerShadow(Transform parent, Transform rat)
         {
-            const float width = 7f, height = 12.5f; // the head stays in view at every camera zoom
-
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            go.name = "HomeownerShadow";
-            Object.DestroyImmediate(go.GetComponent<Collider>());
+            var go = new GameObject("HomeownerShadow");
             go.transform.SetParent(parent, false);
-            go.transform.position = new Vector3(rat.position.x, height * 0.5f, 9.97f); // just in front of the back wall
-            go.transform.localScale = new Vector3(width, height, 1f);
-
-            var renderer = go.GetComponent<MeshRenderer>();
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            renderer.sharedMaterial = SilhouetteMaterial();
-            renderer.enabled = false;
-
+            // Facing into the back wall: the decal projects along +Z.
+            go.transform.SetPositionAndRotation(new Vector3(rat.position.x, 6f, 9.97f), Quaternion.identity);
+            AddShadowDecal(go);
             go.AddComponent<HomeownerShadow>().rat = rat;
+        }
+
+        static void AddShadowDecal(GameObject go)
+        {
+            var decal = go.GetComponent<DecalProjector>();
+            if (decal == null) decal = go.AddComponent<DecalProjector>();
+            decal.material = SilhouetteMaterial();
+            decal.scaleMode = DecalScaleMode.ScaleInvariant;
+            decal.fadeFactor = 0f;
+            decal.enabled = false;
+        }
+
+        /// <summary>
+        /// Rat / Stealth / Use Decal Homeowner Shadow: adds the Decal renderer feature to the game's URP renderers and
+        /// turns the open scene's homeowner shadow (the old flat picture on the wall) into the projected decal, which
+        /// also lands on the counters in front of the wall. Safe to run again.
+        /// </summary>
+        [MenuItem("Rat/Stealth/Use Decal Homeowner Shadow")]
+        public static void UseDecalShadow()
+        {
+            foreach (string path in RendererPaths) AddDecalFeature(path);
+
+            var shadow = Object.FindFirstObjectByType<HomeownerShadow>(FindObjectsInactive.Include);
+            if (shadow == null)
+            {
+                Debug.LogWarning("[RatStealthBuilder] No HomeownerShadow in the open scene; only the renderers were updated.");
+                return;
+            }
+            var go = shadow.gameObject;
+            var renderer = go.GetComponent<MeshRenderer>();
+            if (renderer != null) Object.DestroyImmediate(renderer);
+            var filter = go.GetComponent<MeshFilter>();
+            if (filter != null) Object.DestroyImmediate(filter);
+            go.transform.localScale = Vector3.one; // the decal's own size is used
+            AddShadowDecal(go);
+            EditorUtility.SetDirty(go);
+            EditorSceneManager.MarkSceneDirty(go.scene);
+            Debug.Log("[RatStealthBuilder] Homeowner shadow is now a decal. Save the scene.");
+        }
+
+        static readonly string[] RendererPaths =
+        {
+            "Assets/_Game/Settings/PC_Renderer.asset",
+            "Assets/_Game/Settings/Mobile_Renderer.asset",
+        };
+
+        /// <summary>
+        /// Adds a screen-space Decal feature (cheap, works on web and mobile) the same way the renderer's inspector does.
+        /// </summary>
+        static void AddDecalFeature(string path)
+        {
+            var data = AssetDatabase.LoadAssetAtPath<ScriptableRendererData>(path);
+            if (data == null)
+            {
+                Debug.LogWarning($"[RatStealthBuilder] No renderer at {path}");
+                return;
+            }
+            foreach (var f in data.rendererFeatures)
+                if (f is DecalRendererFeature) return;
+
+            var feature = ScriptableObject.CreateInstance<DecalRendererFeature>();
+            feature.name = "Decal";
+            AssetDatabase.AddObjectToAsset(feature, data);
+            AssetDatabase.TryGetGUIDAndLocalFileIdentifier(feature, out string _, out long localId);
+
+            var featureSo = new SerializedObject(feature);
+            featureSo.FindProperty("m_Settings.technique").enumValueIndex = 2; // ScreenSpace
+            featureSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var so = new SerializedObject(data);
+            var list = so.FindProperty("m_RendererFeatures");
+            var map = so.FindProperty("m_RendererFeatureMap");
+            list.arraySize++;
+            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = feature;
+            map.arraySize++;
+            map.GetArrayElementAtIndex(map.arraySize - 1).longValue = localId;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(data);
+            AssetDatabase.SaveAssets();
         }
 
         static Material SilhouetteMaterial()
@@ -168,22 +238,18 @@ namespace RatGame.EditorTools
             var mat = AssetDatabase.LoadAssetAtPath<Material>(SilhouetteMaterialPath);
             if (mat != null) return mat;
 
-            mat = new Material(Shader.Find("Universal Render Pipeline/Unlit"));
-            mat.SetFloat("_Surface", 1f);
-            mat.SetFloat("_Blend", 0f);
-            mat.SetOverrideTag("RenderType", "Transparent");
-            mat.SetInt("_SrcBlend", (int)BlendMode.SrcAlpha);
-            mat.SetInt("_DstBlend", (int)BlendMode.OneMinusSrcAlpha);
-            mat.SetInt("_ZWrite", 0);
-            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            mat.renderQueue = (int)RenderQueue.Transparent;
-            mat.SetTexture("_BaseMap", SilhouetteTexture());
-            mat.SetColor("_BaseColor", new Color(0.01f, 0.01f, 0.02f, 0.7f));
+            mat = new Material(Shader.Find("Shader Graphs/Decal"));
+            mat.SetTexture("Base_Map", SilhouetteTexture());
+            mat.SetFloat("Normal_Blend", 0f); // darkens only; the surfaces keep their own normals
+            mat.enableInstancing = true;
             AssetDatabase.CreateAsset(mat, SilhouetteMaterialPath);
             return mat;
         }
 
-        /// <summary>Placeholder person shape (head, neck, shoulders, body, legs) until the team's silhouette exists.</summary>
+        /// <summary>
+        /// Placeholder person shape (head, neck, shoulders, body, legs) until the team's silhouette exists.
+        /// Black where the person is, so the decal darkens what it lands on.
+        /// </summary>
         static Texture2D SilhouetteTexture()
         {
             const int w = 288, h = 512;
@@ -198,7 +264,7 @@ namespace RatGame.EditorTools
                 d = Mathf.Min(d, Box(p, new Vector2(2.6f, 8.4f), new Vector2(0.55f, 3.2f), 0.5f));
                 d = Mathf.Min(d, Box(p, new Vector2(-1.05f, 3f), new Vector2(0.85f, 3.2f), 0.3f)); // legs
                 d = Mathf.Min(d, Box(p, new Vector2(1.05f, 3f), new Vector2(0.85f, 3.2f), 0.3f));
-                return new Color(1f, 1f, 1f, Mathf.Clamp01(0.5f - d / 0.35f)); // soft edge
+                return new Color(0f, 0f, 0f, Mathf.Clamp01(0.5f - d / 0.35f)); // soft edge
             });
         }
 

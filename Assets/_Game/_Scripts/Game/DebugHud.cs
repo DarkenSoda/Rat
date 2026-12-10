@@ -33,7 +33,7 @@ namespace RatGame
             if (_rat != null)
                 text += $"Rat: {(_rat.InTerrier ? "in terrier" : _rat.Hidden ? "hidden" : "EXPOSED")} " +
                         (_rat.UsingLamps
-                            ? $"(light {_rat.LightLevel:0.00}, hidden below {_rat.hiddenLevel:0.00}; {_rat.LampsUsed} lamps, {_rat.BlockedCount}/{_rat.RaysCast} blocked)  exposure"
+                            ? $"(light {_rat.LightShare:0%} of {_rat.OpenLevel:0.00}, hidden below {_rat.hiddenShare:0%} or {_rat.darkLevel:0.00}; {_rat.LampsUsed} lamps, {_rat.BlockedCount}/{_rat.RaysCast} blocked)  exposure"
                             : $"({_rat.BlockedCount}/{_rat.RaysCast} blocked)  exposure") +
                         $" {_rat.Exposure:0.00}/{_rat.exposureLimit:0.0} s\n";
             if (noise != null)
